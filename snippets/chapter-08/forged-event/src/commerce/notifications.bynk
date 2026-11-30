@@ -4,7 +4,10 @@ consumes commerce.orders
 consumes bynk { Events }
 
 service backfill {
-	on call(orderId: String, email: String) -> Effect[()] given Events {
+	on call(
+		orderId: String,
+		email: String
+	) -> Effect[()] by Caller given Events {
 		Events.emit[OrderPaid](OrderPaid {
 			orderId: orderId,
 			email: email,

@@ -9,5 +9,7 @@ agent Basket {
 
 	store revision: Cell[Revision]
 
-	on call currentRevision() -> Effect[Revision] { revision }
+	on call currentRevision() -> Effect[Revision] {
+		revision
+	}
 }

@@ -25,7 +25,7 @@ service charge {
 	on call(
 		customer: CustomerId,
 		cents: Cents
-	) -> Effect[Result[String, PaymentError]] given Bank {
+	) -> Effect[Result[String, PaymentError]] by Caller given Bank {
 		Bank.charge(customer, cents)
 	}
 }

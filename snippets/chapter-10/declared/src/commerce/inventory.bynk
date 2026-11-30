@@ -1,7 +1,7 @@
 context commerce.inventory
 
 service release {
-	on call(sku: String) -> Effect[Bool] {
+	on call(sku: String) -> Effect[Bool] by Caller {
 		sku != ""
 	}
 }

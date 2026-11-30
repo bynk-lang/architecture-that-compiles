@@ -3,11 +3,13 @@ context commerce.returns
 consumes commerce.inventory as Inventory
 
 service eligible {
-	on call(sku: String) -> Effect[Bool] { sku != "" }
+	on call(sku: String) -> Effect[Bool] by Caller {
+		sku != ""
+	}
 }
 
 service accept {
-	on call(sku: String) -> Effect[Bool] {
+	on call(sku: String) -> Effect[Bool] by Caller {
 		let released <- Inventory.release(sku)
 		released
 	}

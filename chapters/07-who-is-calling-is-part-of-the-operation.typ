@@ -229,8 +229,9 @@ A cross-context handler can capture the calling context:
 `Caller` is a built-in actor for `on call` handlers. Its identity is the
 qualified name of the calling context. The compiler stamps that name at the
 call site and the internal channel carries it to the callee; application input
-does not supply it. If the handler needs only verification and not the name,
-`on call` has `Caller` as its default and can omit the binder.
+does not supply it. When the handler does not use the identity, it declares
+the actor simply as `by Caller`. A named binder, such as `by c: Caller`, is
+used when the handler needs to read or verify it.
 
 Again, identity is not permission. Learning that `commerce.orders` made the
 call does not prove that orders may erase an audit record. The callee can use

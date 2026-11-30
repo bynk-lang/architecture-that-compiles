@@ -5,7 +5,7 @@ consumes commerce.payment as Payment
 type OrderError = enum { Rejected }
 
 service checkout {
-	on call(amount: Int) -> Effect[Result[(), OrderError]] {
+	on call(amount: Int) -> Effect[Result[(), OrderError]] by Caller {
 		let payment <- Payment.authorise(amount)
 		match payment {
 			Ok(_) => Ok(()),
