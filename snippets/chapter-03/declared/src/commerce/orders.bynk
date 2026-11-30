@@ -24,7 +24,7 @@ fn requireTotal(
 }
 
 service place {
-	on call(id: OrderId) -> Effect[Result[String, OrderError]] {
+	on call(id: OrderId) -> Effect[Result[String, OrderError]] by Caller {
 		let cents = requireTotal(id, findTotal(id))?
 		let decision <- Payment.authorise(cents)
 		let authorisation = decision?

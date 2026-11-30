@@ -3,7 +3,11 @@ context commerce.orders
 consumes bynk { Events }
 exports transparent { OrderPaid }
 
-event OrderPaid = { orderId: String, email: String, cents: Int }
+event OrderPaid = {
+	orderId: String,
+	email: String,
+	cents: Int,
+}
 
 agent Order {
 	key id: String
@@ -25,7 +29,7 @@ service pay {
 		orderId: String,
 		email: String,
 		cents: Int
-	) -> Effect[Bool] given Events {
+	) -> Effect[Bool] by Caller given Events {
 		let accepted <- Order(orderId).markPaid()
 		if accepted {
 			do Events.emit[OrderPaid](OrderPaid {

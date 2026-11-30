@@ -5,7 +5,7 @@ capability Bank {
 }
 
 service authorise {
-	on call(cents: Int) -> Effect[String] {
+	on call(cents: Int) -> Effect[String] by Caller {
 		let reference <- Bank.charge(cents)
 		reference
 	}

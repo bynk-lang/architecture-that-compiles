@@ -6,7 +6,10 @@ exports transparent { FraudVerdict }
 type FraudVerdict = enum { Clear, Suspicious }
 
 service assess {
-	on call(customer: CustomerId, cents: Cents) -> Effect[FraudVerdict] {
+	on call(
+		customer: CustomerId,
+		cents: Cents
+	) -> Effect[FraudVerdict] by Caller {
 		if cents > 20000 { Suspicious } else { Clear }
 	}
 }

@@ -3,7 +3,7 @@ context commerce.inventory
 consumes commerce.returns as Returns
 
 service release {
-	on call(sku: String) -> Effect[Bool] {
+	on call(sku: String) -> Effect[Bool] by Caller {
 		let eligible <- Returns.eligible(sku)
 		eligible
 	}
