@@ -1,7 +1,7 @@
 context commerce.returns
 
 service accept {
-	on call(sku: String) -> Effect[Bool] {
+	on call(sku: String) -> Effect[Bool] by Caller {
 		do commerce.inventory.release(sku)
 		true
 	}

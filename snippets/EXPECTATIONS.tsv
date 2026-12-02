@@ -24,3 +24,4 @@ chapter-06/declared	warn	bynk.transition.may_violate
 chapter-14/step-3-unmapped	fail	bynk.types.non_exhaustive_match
 chapter-14/step-4-undeclared	fail	bynk.resolve.unconsumed_context
 chapter-14/step-6-retyped	fail	bynk.event.non_additive_schema_change
+chapter-08/declared	warn	bynk.queue.no_dead_letter

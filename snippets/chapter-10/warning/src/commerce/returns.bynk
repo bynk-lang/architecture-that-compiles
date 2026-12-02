@@ -9,7 +9,7 @@ provides Audit = QuietAudit {
 }
 
 service accept {
-	on call(sku: String) -> Effect[Bool] given Audit {
+	on call(sku: String) -> Effect[Bool] by Caller given Audit {
 		sku != ""
 	}
 }

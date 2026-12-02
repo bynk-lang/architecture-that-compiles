@@ -7,7 +7,7 @@ fn eligible(sku: String) -> Bool {
 }
 
 service accept {
-	on call(sku: String) -> Effect[Bool] {
+	on call(sku: String) -> Effect[Bool] by Caller {
 		if eligible(sku) {
 			let released <- Inventory.release(sku)
 			released

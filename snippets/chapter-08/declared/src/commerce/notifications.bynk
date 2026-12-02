@@ -40,7 +40,9 @@ service api from http {
 }
 
 service outbox from queue("outbound-email") {
-	on message(message: EmailJob) -> Effect[QueueResult] given Mailer {
+	on message(
+		message: EmailJob
+	) -> Effect[QueueResult] by Producer given Mailer {
 		let outcome <- Mailer.send(message)
 		match outcome {
 			Ok(_) => Ack,
@@ -52,7 +54,7 @@ service outbox from queue("outbound-email") {
 
 service digest from cron {
 	on schedule("0 8 * * *") (
-		at: Int
+		at: Instant
 	) -> Effect[Result[(), String]] given Mailer {
 		let job = EmailJob {
 			to: "ops@example.com",

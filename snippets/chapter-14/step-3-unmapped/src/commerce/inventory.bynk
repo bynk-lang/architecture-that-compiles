@@ -5,7 +5,10 @@ exports transparent { StockError, StockView }
 
 type StockError = enum { InsufficientStock }
 
-type StockView = { available: Int, reserved: Int }
+type StockView = {
+	available: Int,
+	reserved: Int,
+}
 
 agent Stock {
 	key sku: Sku
@@ -32,22 +35,30 @@ agent Stock {
 	}
 
 	on call view() -> Effect[StockView] {
-		StockView { available: available, reserved: reserved }
+		StockView {
+			available: available,
+			reserved: reserved,
+		}
 	}
 }
 
 service reserve {
-	on call(sku: Sku, quantity: Quantity) -> Effect[Result[(), StockError]] {
+	on call(
+		sku: Sku,
+		quantity: Quantity
+	) -> Effect[Result[(), StockError]] by Caller {
 		Stock(sku).hold(quantity)
 	}
 }
 
 service release {
-	on call(sku: Sku, quantity: Quantity) -> Effect[()] {
+	on call(sku: Sku, quantity: Quantity) -> Effect[()] by Caller {
 		Stock(sku).release(quantity)
 	}
 }
 
 service inspect {
-	on call(sku: Sku) -> Effect[StockView] { Stock(sku).view() }
+	on call(sku: Sku) -> Effect[StockView] by Caller {
+		Stock(sku).view()
+	}
 }

@@ -43,13 +43,13 @@ service setBasketLine {
 		owner: CustomerId,
 		sku: Sku,
 		quantity: Quantity
-	) -> Effect[()] {
+	) -> Effect[()] by Caller {
 		do Basket(owner).setLine(sku, quantity)
 	}
 }
 
 service basketSnapshot {
-	on call(owner: CustomerId) -> Effect[BasketSnapshot] {
+	on call(owner: CustomerId) -> Effect[BasketSnapshot] by Caller {
 		let basket = Basket(owner)
 		let view <- basket.snapshot()
 		view
