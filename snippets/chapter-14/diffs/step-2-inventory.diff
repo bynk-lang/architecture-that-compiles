@@ -12,16 +12,16 @@
  	on call view() -> Effect[StockView] {
  		StockView {
  			available: available,
-@@ -43,6 +48,12 @@
+@@ -46,6 +51,12 @@
  	}
  }
  
 +service release {
-+	on call(sku: Sku, quantity: Quantity) -> Effect[()] {
++	on call(sku: Sku, quantity: Quantity) -> Effect[()] by Caller {
 +		Stock(sku).release(quantity)
 +	}
 +}
 +
  service inspect {
- 	on call(sku: Sku) -> Effect[StockView] {
+ 	on call(sku: Sku) -> Effect[StockView] by Caller {
  		Stock(sku).view()

@@ -58,7 +58,7 @@ service digest from cron {
 	) -> Effect[Result[(), String]] given Mailer {
 		let job = EmailJob {
 			to: "ops@example.com",
-			subject: "Daily digest \(at)",
+			subject: "Daily digest",
 		}
 		let outcome <- Mailer.send(job)
 		match outcome {
