@@ -110,8 +110,9 @@ receives the identity that the actor contract minted; it cannot construct an
 actor value and claim to be somebody else.
 
 `Admin` refines `Customer`. It uses the same authenticated identity but additionally
-requires the `admin` claim. A missing or invalid bearer credential fails
-authentication. A valid customer without the claim fails authorisation. The
+requires the token's `admin` claim to be `true`. A missing or invalid bearer
+credential fails authentication. A valid customer without that claim fails
+authorisation. The
 distinction between an unauthenticated caller and a forbidden one is part of
 the boundary behaviour rather than a branch the handler must remember to
 write.
@@ -273,8 +274,9 @@ Bynk narrows the arrangement. A handler declares `by`; a closed authentication
 scheme verifies it; a successful boundary mints a typed identity; the body can
 use that identity to address an owner. The compiler checks the declaration and
 refuses an unclassified HTTP route. This removes flexibility: authentication
-schemes are not arbitrary user code, claim refinements are intentionally
-limited, and object-level policy still needs modelling.
+schemes are not arbitrary user code, a claim refinement is a pure test that
+cannot perform effects or call the program's own functions, and object-level
+policy still needs modelling.
 
 The constraint is worthwhile when the caller is part of what the operation
 means. `Basket(u.identity).view()` is not merely a shorter form of a repository
