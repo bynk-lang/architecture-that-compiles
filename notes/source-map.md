@@ -179,15 +179,25 @@ for the author, not build inputs — this repository compiles without them.
     `eventId` sends again;
   - a subscriber that faults runs once, its failure is logged as
     `EventsFanout delivery failed`, it is not retried, and the emitter's call
-    still returns normally.
+    still returns normally (superseded at 0.902.18, below).
   The integration test runner does not deliver events at 0.313.0
   (`deps.__eventsDispatch is not a function`), so this could not be a
   `bynk test` suite.
-- Taken from Bynk's documentation, not run: the events guide and the
-  capability reference say there is no delivery retry and no durable log to
-  replay, and that the shipped `Idempotency` provider is an in-memory map lost
-  on restart. On Workers, the guide describes the fan-out as a Durable Object
-  that catches and logs each subscriber's failure.
+- Delivery was re-checked at 0.902.18 (December 2026, #87), after Workers
+  delivery became durable (0.857.0).
+  - Run, on the bundle build of `chapter-08/events` under Node with the mailer
+    swapped: a refused send (`Err`) is logged and runs once; a handler that
+    throws once is run again and sends; one that always throws runs four times
+    and is logged `EventDelivery dead-lettered`; the emitter's call returns
+    normally throughout.
+  - Read in the generated Workers code, not run: each subscriber has its own
+    queue (`max_retries = 3` and a dead-letter queue); a fault releases the
+    runtime's `eventId` claim and retries; a handled event's repeat is
+    acknowledged without running; `Idempotency` claims are kept in the
+    `D1_IDEMPOTENCY` database; the service emitter sends after the agent has
+    committed.
+  - From the events guide, not run: an agent's emission is written to an outbox
+    in the same transaction as its state; there is no durable log to replay.
 - The listing emits from a service after the agent commits, rather than from
   inside the agent. At 0.313.0, reading an agent's key with `self.id` passes
   `bynk check` but emits TypeScript that `tsc` rejects (`as id`, a cast to the
@@ -246,6 +256,13 @@ for the author, not build inputs — this repository compiles without them.
     `deserialise failed`), cron, `EventsFanout delivery failed`, the shared
     `<context> <route> faulted` catch and both `ContractMismatch` logs are
     unchanged. The figure's lead-in now names 0.377.2.
+  - At 0.902.18 (December 2026, #87), read in the generated Workers code, not
+    run: the queue and event rows were rewritten (a fault is retried; an
+    undecodable queue message is logged `queue <name> undecodable` and
+    dead-lettered or dropped; subscribers log `EventDelivery faulted` and
+    `EventDelivery dead-lettered`). The figure's lead-in no longer names a
+    release. The other rows and the observability paragraph were not fully
+    re-verified.
   - `Logger.info` printed the message unchanged.
   - The generated `wrangler.toml` holds only `name`, `main`,
     `compatibility_date` and bindings, with no observability settings.

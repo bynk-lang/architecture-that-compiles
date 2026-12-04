@@ -295,7 +295,7 @@ An effect crosses a declared capability, so `Logger` is itself a capability a
 handler must ask for, and a test can assert that a log line was written. An
 agent that refuses a commit says which agent and which invariant refused it.
 The generated code for each entry protocol logs what that protocol can fail at.
-At 0.377.2, a failure surfaces like this:
+A failure surfaces like this:
 ]
 
 #figure(
@@ -312,9 +312,9 @@ At 0.377.2, a failure surfaces like this:
         text(weight: "semibold")[The log records],
       ),
       [An invariant or transition refuses a commit], [A bare 500], [`InvariantViolation` with the agent and invariant names, never the key],
-      [A queue handler retries, throws, or receives a bad payload], [Redelivery], [The queue's name and the reason],
+      [A queue handler retries or throws, or a payload cannot be decoded], [Redelivery, but none for an undecodable payload], [The queue's name and the reason],
       [A cron handler returns `Err`], [Nothing; no one is waiting], [The schedule and the error],
-      [An event subscriber faults], [Nothing; the emitter has moved on], [The event and the subscriber's service],
+      [An event subscriber faults], [Nothing; the event is retried, then dead-lettered], [The event, the subscriber, and the attempt],
       [An adapter or host exception in an HTTP or `on call` handler], [A bare 500], [The context, the route, and the exception],
       [A caller compiled against an old contract], [A bare 500 from the calling route], [`ContractMismatch` on both sides, with both fingerprints],
     )
