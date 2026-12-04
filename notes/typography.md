@@ -34,7 +34,10 @@ A printed listing holds about 75 characters, with tabs printing two wide.
 `bynk fmt` defaults to 80 columns, so a line it joins can wrap on the page.
 Chapters 5, 6 and 8 set `max_line_width = 74` in their `bynk.toml`, because the
 formatter's 80-column output wrapped there. Chapter 9 sets 76: at 74 the
-formatter also split a test property that already fitted. Other projects keep
+formatter also split a test property that already fitted. Chapter 8's events
+project and the three Chapter 14 step 6 projects derived from it set 77: it is
+enough to break the `markPaid` signature without reflowing the subscriber
+listing. Other projects keep
 the default, since a book-wide 74 would reformat them without need. The
 conventional TypeScript is wrapped by hand in Prettier's style. No snippet line
 prints wider than 75 characters.

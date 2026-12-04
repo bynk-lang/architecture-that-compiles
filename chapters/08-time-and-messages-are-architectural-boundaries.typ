@@ -251,7 +251,7 @@ needs them to know that something happened. Bynk calls that an event.#footnote[
 ]
 
 #code-listing(
-  [The orders context declares what it announces, and announces it after the owner commits],
+  [The orders context declares what it announces, and the owner announces it as it commits],
   read("../snippets/chapter-08/events/src/commerce/orders.bynk"),
   lang: "bynk",
   breakable: true,
@@ -259,11 +259,12 @@ needs them to know that something happened. Bynk calls that an event.#footnote[
 
 `event OrderPaid` is a record shape declared by the context that owns the fact,
 and `exports transparent` lets other contexts see it. `Events` is a capability,
-so the service that emits says so with `given Events`, like any other effect.
-The emission follows the `Order` agent's decision: a repeated payment returns
-`false` and announces nothing.
+so the agent handler that emits says so with `given Events`, as it would for any
+other effect. The service passes on the details the announcement needs. The
+`Order` agent makes the decision and announces it in the same handler: a
+repeated payment returns `false` and announces nothing.
 
-Emission is fire and forget. `Events.emit` returns `Effect[()]`, so the service
+Emission is fire and forget. `Events.emit` returns `Effect[()]`, so the handler
 learns nothing about who received the fact or what they did with it. That is
 the point of the boundary. Orders does not depend on its subscribers, and adding
 a subscriber does not change orders.
@@ -329,13 +330,15 @@ Two rules on the emitting side do come from the language.
 
 First, an emission is released only if the handler that raised it succeeds. A
 handler that emits and then faults, for instance because an invariant refuses
-a commit later in the same handler, delivers nothing. The promise covers that
-handler's own work, and no more. In the listing above, the service emits after
-the agent has already committed. If the event then cannot be handed to its
-queue, the order stays paid and unannounced, and a repeated payment announces
-nothing. Emitting from the agent handler that changes the state narrows this
-gap: on Workers, the emission is then recorded in the same commit as the state
-and sent from that record.
+its commit, delivers nothing. Here that handler is the one that changes the
+order, so the announcement and the state change it describes stand or fall
+together. On Cloudflare Workers the emission is recorded in the same commit as
+the state and sent from that record; a send that fails is tried again, and the
+order does not stay paid with its announcement forgotten. A Node or browser
+bundle keeps no such record across a restart. Where the emission sits matters. A
+service that emitted after the agent returned would be announcing a change
+already committed, and a send that still
+failed after its brief retries would leave no record to try again from.
 
 #lead-in[
 Second, only the context that declares an event may emit it. Suppose

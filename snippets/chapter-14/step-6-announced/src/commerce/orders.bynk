@@ -14,11 +14,19 @@ agent Order {
 
 	store paid: Cell[Bool]
 
-	on call markPaid() -> Effect[Bool] {
+	on call markPaid(
+		email: String,
+		cents: Int
+	) -> Effect[Bool] given Events {
 		if paid {
 			false
 		} else {
 			paid := true
+			do Events.emit[OrderPaid](OrderPaid {
+				orderId: self.id,
+				email: email,
+				cents: cents,
+			})
 			true
 		}
 	}
@@ -29,17 +37,7 @@ service pay {
 		orderId: String,
 		email: String,
 		cents: Int
-	) -> Effect[Bool] by Caller given Events {
-		let accepted <- Order(orderId).markPaid()
-		if accepted {
-			do Events.emit[OrderPaid](OrderPaid {
-				orderId: orderId,
-				email: email,
-				cents: cents,
-			})
-			true
-		} else {
-			false
-		}
+	) -> Effect[Bool] by Caller {
+		Order(orderId).markPaid(email, cents)
 	}
 }

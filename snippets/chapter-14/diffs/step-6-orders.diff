@@ -8,11 +8,11 @@
  }
  
  agent Order {
-@@ -36,6 +37,7 @@
- 				orderId: orderId,
+@@ -26,6 +27,7 @@
+ 				orderId: self.id,
  				email: email,
  				cents: cents,
 +				currency: "GBP",
  			})
  			true
- 		} else {
+ 		}

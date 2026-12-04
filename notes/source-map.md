@@ -194,14 +194,21 @@ for the author, not build inputs — this repository compiles without them.
     queue (`max_retries = 3` and a dead-letter queue); a fault releases the
     runtime's `eventId` claim and retries; a handled event's repeat is
     acknowledged without running; `Idempotency` claims are kept in the
-    `D1_IDEMPOTENCY` database; the service emitter sends after the agent has
-    committed.
-  - From the events guide, not run: an agent's emission is written to an outbox
-    in the same transaction as its state; there is no durable log to replay.
-- The listing emits from a service after the agent commits, rather than from
-  inside the agent. At 0.313.0, reading an agent's key with `self.id` passes
-  `bynk check` but emits TypeScript that `tsc` rejects (`as id`, a cast to the
-  key's name instead of its type). Reported as bynk-lang/bynk#1818.
+    `D1_IDEMPOTENCY` database; an agent's outbox rows are written in the same
+    storage transaction as its state. A service that emits sends after its
+    calls have returned.
+  - From the events guide, not run: there is no durable log to replay.
+- The listing emits from the `Order` agent, in the handler that records the
+  payment (December 2026, #89). Until then it emitted from the service, because
+  at 0.313.0 `self.id` emitted TypeScript that `tsc` rejected
+  (bynk-lang/bynk#1818, since closed). At 0.902.18 it passes all the gates.
+  - Run, in the compiled Workers `Order` class under Node with in-memory
+    stand-ins for storage and the queue: the state and one outbox row are
+    committed; with the queue down the reply is still `true` and the row and
+    alarm remain; a repeat payment adds no row; the alarm then sends the row
+    and clears both.
+  - Run again on the bundle build: the mailer results below are unchanged, and
+    the event carries the agent's key as `orderId`.
 - `chapter-08/declared` keeps each context at the path of its name
   (`commerce/notifications.bynk`, `commerce/tracking.bynk`), as Bynk's layout
   rule requires; until October 2026 they were `notifications/delivery.bynk` and
@@ -425,7 +432,11 @@ for the author, not build inputs — this repository compiles without them.
   - The workers build's `__deserialise_OrderPaid`, run under Node, decodes a
     schema-1 payload with `currency = "GBP"`, and refuses one missing `cents`
     (`StructuralMismatch`).
-  - The step-6 orders Worker stamps `schemaVersion: 2` on emission.
+  - The step-6 orders Worker stamps `schemaVersion: 2` on emission. Re-read at
+    0.902.18 (#89), with the emission now in the agent.
+- `chapter-08/events` and the three step-6 projects format at 77 columns, not
+  80: the narrower width breaks `markPaid`'s signature, which otherwise wraps in
+  print. At 77 the formatter also writes `else {}` in `receipts`.
   - Deleting the lock and building again records schema 1.
   Taken from Bynk's documentation, not run: that `bynk dev` and `bynk deploy`
   also update the lock, and `via schema(N)` dispatch.
