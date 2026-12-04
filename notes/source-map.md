@@ -101,7 +101,7 @@ for the author, not build inputs — this repository compiles without them.
   - Run (`check` and `compile`): an added field and a `Cell` rename declared
     with `replaces` are accepted and advance the version; a removed or retyped
     field is refused (`bynk.agent.non_additive_state_change`) until a
-    `migrate from` step accounts for it; a narrowed refinement only warns
+    `migrate from` step accounts for it (tried for both); a narrowed refinement only warns
     (`bynk.agent.refinement_changed`). With the lock deleted, a changed shape
     builds without complaint.
   - Run, compiled Workers classes under Node with stand-in storage, not
@@ -113,9 +113,10 @@ for the author, not build inputs — this repository compiles without them.
   - Run: a step that assigns a clamped value back to the same narrowed field
     still faults, because the carried value is validated before the step body.
     Writing it to a new field and reading the old one in the step works.
+    Filed as bynk-lang/bynk#5027.
   - Run: a step that assigns a stored `Map` into a narrowed `Map` passes
     `check` and `compile`, but `tsc` rejects the emitted TypeScript. Not
-    printed in the book.
+    printed in the book. Filed as bynk-lang/bynk#5026.
   - From the reference only, not run: `bynk migrate sweep` and the floor,
     `replaces` on other storage kinds, agent renaming and removal.
 - Agent keys, `store` fields, storage kinds, fresh-state initialisation,
