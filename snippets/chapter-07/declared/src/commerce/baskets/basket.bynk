@@ -13,7 +13,7 @@ actor Customer {
 	identity = CustomerId
 }
 
-actor Admin = Customer where hasClaim("admin")
+actor Admin = Customer where claims.getBool("admin") == Some(true)
 
 agent Basket {
 	key owner: CustomerId
