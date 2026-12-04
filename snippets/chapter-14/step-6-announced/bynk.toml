@@ -5,5 +5,7 @@ version = "0.1.0"
 
 [fmt]
 indent = "tab"
-max_line_width = 80
+# 77, not 80: at 80 the printed `markPaid` signature wraps badly, and at 78 or
+# more it is not broken. Chapter 8 prints these files; re-check it if changed.
+max_line_width = 77
 trailing_comma = true

@@ -25,7 +25,7 @@ service receipts from Events(OrderPaid) {
 		paid: OrderPaid,
 		env: EventEnvelope
 	) -> Effect[()] given Mailer, Idempotency, Logger {
-		let Claim.Claimed <- Idempotency.claim(env.eventId, 7.days) else { () }
+		let Claim.Claimed <- Idempotency.claim(env.eventId, 7.days) else {}
 		let sent <- Mailer.send(EmailJob {
 			to: paid.email,
 			subject: "Receipt for \(paid.orderId)",
