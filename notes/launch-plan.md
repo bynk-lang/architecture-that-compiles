@@ -157,7 +157,7 @@ re-verified against 1.0.0, then reworded or deleted:
 
 | Location | Claim to verify |
 |---|---|
-| ch 5, "State outlives the code that wrote it" | No versioned state schema or migration path |
+| ch 5, "State outlives the code that wrote it" | The lock versions stored state; removals and retypes are refused without a `migrate` step; a narrowed refinement only warns and cannot be repaired in the same field; an older build refuses newer state |
 | ch 6, several | Invariant breach is a fault "callers cannot currently pattern-match"; compiler only warns (`bynk.transition.may_violate`) |
 | ch 8, "A fact is not a command" | A faulting subscriber is retried then dead-lettered; a handled event is not rerun; `Idempotency` is durable on Workers and in memory in a bundle; an agent's emission commits with its state and a failed send is retried (Workers) |
 | ch 8, "One adapter per protocol" | "there is no durable log of facts from which a subscriber could replay history" |

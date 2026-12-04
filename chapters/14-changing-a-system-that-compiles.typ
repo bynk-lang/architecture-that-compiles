@@ -445,6 +445,10 @@ number. The version travels in each emission's envelope as
 `env.schemaVersion`, and a subscriber that needs to treat old and new messages
 differently can dispatch on it.
 
+The same file records the stored shape of each agent, the check that Chapter 5
+described, and the `version` on its first line is the format of the file rather
+than of any event. Only the event's entry changes here.
+
 #lead-in[
 Now the change that is not additive. Someone decides that amounts should
 travel as text, and retypes `cents` from `Int` to `String`, updating the
@@ -475,7 +479,8 @@ that never builds still meets the refusal on the pull request. The build is
 what writes the lock, though, and what versions an additive change. Second, the
 lock is a file in the repository, and its authority is only as good as its
 history. Delete it and the next build starts the record again, with every
-event at its current shape as version 1.
+event and agent at its current shape as version 1, and a change that would have
+been refused passes unremarked.
 
 == What the changes asked for <ix-14-what-the-changes-asked-for>
 
