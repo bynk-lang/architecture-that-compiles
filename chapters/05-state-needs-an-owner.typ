@@ -297,11 +297,27 @@ loaded state is combined with the agent's current zero values and initialisers,
 so a newly added zeroable field receives its declared default instead of
 appearing as `undefined`.
 
-This is useful protection, not a migration system. Bynk does not currently
-provide a versioned state schema or an automatic repair path for a breaking
-change. Tightening a refinement can orphan persisted data until the team plans
-and performs a migration. State ownership tells us where the problem lives; it
-does not make long-lived data effortless.
+A build also keeps a record. `bynk.schema.lock`, committed with the source,
+holds the stored shape of each agent and a version number for it, and each
+stored record carries the version that wrote it. When the shape changes, the
+build compares the two. An added field is accepted and advances the version. A
+removed or retyped field is refused until the source says what becomes of the
+data already written, in a migration step that reads the old fields and assigns
+the current ones. Each instance runs the step when it is next loaded. A renamed
+`Cell` field can instead name the one it replaces. The record also guards the
+other direction: an older build refuses state written under a later version of
+the shape, so once such a write has happened, the way out of a bad deployment is
+forward.
+
+This is a check on shape more than on meaning. A tightened refinement draws only
+a warning, because the build cannot see which stored values will fail it. The
+data has to be fixed before the narrower rule ships, or carried by a migration
+step into a new field. The protection is also only as good as the lock. Delete
+it, and the next build takes whatever the source says as the starting point: a
+renamed field then reads as new, while the old value sits unread. And what a
+migration step computes is the team's decision, which the compiler cannot check
+for sense. State ownership tells us where the problem lives; it does not make
+long-lived data effortless.
 
 == Aggregates and repositories <ix-05-aggregates-and-repositories>
 

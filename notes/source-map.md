@@ -94,6 +94,31 @@ for the author, not build inputs — this repository compiles without them.
 
 ### Chapter 5: State needs an owner
 
+- "State outlives the code that wrote it" was rewritten at 0.902.18 (December
+  2026, #92). It had said there was no versioned state schema or migration path.
+  The experiments used a scratch basket agent, not a snippet project, so no gate
+  or canary re-checks these claims.
+  - Run (`check` and `compile`): an added field and a `Cell` rename declared
+    with `replaces` are accepted and advance the version; a removed or retyped
+    field is refused (`bynk.agent.non_additive_state_change`) until a
+    `migrate from` step accounts for it (tried for both); a narrowed refinement only warns
+    (`bynk.agent.refinement_changed`). With the lock deleted, a changed shape
+    builds without complaint.
+  - Run, compiled Workers classes under Node with stand-in storage, not
+    workerd: a record carries `__v`; a migration step runs on load and is
+    written back by the next commit; a value outside a narrowed refinement
+    faults on load; an older build faults on a newer record (`NewerSchema`);
+    after a lock-less rename the new field reads as zero and the old key is
+    kept, unread.
+  - Run: a step that assigns a clamped value back to the same narrowed field
+    still faults, because the carried value is validated before the step body.
+    Writing it to a new field and reading the old one in the step works.
+    Filed as bynk-lang/bynk#5027.
+  - Run: a step that assigns a stored `Map` into a narrowed `Map` passes
+    `check` and `compile`, but `tsc` rejects the emitted TypeScript. Not
+    printed in the book. Filed as bynk-lang/bynk#5026.
+  - From the reference only, not run: `bynk migrate sweep` and the floor,
+    `replaces` on other storage kinds, agent renaming and removal.
 - Agent keys, `store` fields, storage kinds, fresh-state initialisation,
   handler-atomic state commits, target-specific addressing, and rehydration
   validation were checked against the current agents-and-state guides,
