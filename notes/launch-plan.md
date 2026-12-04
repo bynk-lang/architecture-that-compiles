@@ -159,11 +159,11 @@ re-verified against 1.0.0, then reworded or deleted:
 |---|---|
 | ch 5, "State outlives the code that wrote it" | No versioned state schema or migration path |
 | ch 6, several | Invariant breach is a fault "callers cannot currently pattern-match"; compiler only warns (`bynk.transition.may_violate`) |
-| ch 8, "A fact is not a command" | Shipped `Idempotency` provider is in-memory; events have no redelivery |
-| ch 8, "One adapter per protocol" | "a durable log or a retry; at present it offers neither" |
+| ch 8, "A fact is not a command" | A faulting subscriber is retried then dead-lettered; a handled event is not rerun; `Idempotency` is durable on Workers and in memory in a bundle; a service emitter can commit and fail to send |
+| ch 8, "One adapter per protocol" | "there is no durable log of facts from which a subscriber could replay history" |
 | ch 9, "Realism should be a setting" | `unit` tier does not synthesise returns for unstubbed seams |
 | ch 9, "Generate histories…" | Histories cover one agent only |
-| ch 9, "After the tests pass" | **"At 0.377.2, a failure surfaces like this"**: a hard-coded, stale version (the pin is 0.639.1). Use `book-meta.bynk-version` or drop the version. Re-check every row of the table and the observability paragraph (two log levels, no tracing, no metrics, no correlation IDs, no deployed source maps). |
+| ch 9, "After the tests pass" | Re-check every row of the table and the paragraphs after it (log levels and trace IDs, log collection and request traces, no metrics, `bynk tail` source mapping) |
 | ch 11, "How much survives without Cloudflare" | No second production runtime; bundle target behaviour |
 | ch 13, "Shipping one context at a time" | Deploy-time skew check is one-directional; `ContractMismatch` is thrown, not returned |
 | ch 14, "One context at a time" and "The way back out" | Fingerprint behaviour for hand-written callers; generated tree has no package dependencies |

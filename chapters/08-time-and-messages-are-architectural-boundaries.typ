@@ -294,39 +294,48 @@ call, here permitting a subscription.
 
 The handler returns `Effect[()]`, and that type carries the sharpest difference
 from a queue. There is no `Ack` and no `Retry`. Nobody waits for the answer,
-and Bynk does not redeliver a fact whose subscriber failed. When the mailer
-reports a failure, this handler can log it, and that is all: the receipt is not
-sent, and nothing will ask again. A team that needs the receipt eventually must
-give that obligation an owner, such as an agent that records unsent receipts or
-a scheduled sweep, because the event boundary will not carry it. Choosing an
-event rather than a queue is choosing who owns the retry.
+and the handler gives no verdict on the delivery. If it returns, the delivery is
+finished. If it faults, the event is delivered again, three more times by
+default, and then dead-lettered. When the mailer reports a failure, this handler
+logs it and returns, and that is the end: the receipt is not sent, and nothing
+will ask again. A team that needs the receipt eventually must give that
+obligation an owner, such as an agent that records unsent receipts or a
+scheduled sweep. A queue consumer can answer a domain failure by asking for
+another try. An event subscriber has no verdict with which to ask.
 
 The handler also defends against the opposite failure: hearing the same fact
-twice. A subscriber should not assume it runs exactly once, so the optional
-`env` parameter carries the emission's identity. Its `eventId` is minted once
-per emission, not once per delivery. `Idempotency.claim` takes that identity
-and answers with a `Claim`: `Claimed` for the first caller, `AlreadyClaimed` for
-anyone after. The handler matches `Claimed` with an `else` branch that returns
-at once, so a second delivery of the same envelope does nothing, and the first
-sends one receipt. The claim is race-free: if two deliveries arrive together,
-exactly one wins.
+twice. A subscriber should not assume it runs exactly once. Bynk's runtime skips
+a repeat of an event that the subscriber has already handled, and the optional
+`env` parameter lets the handler guard its own effect as well. Its `eventId` is
+minted once per emission, not once per delivery. `Idempotency.claim` takes that
+identity and answers with a `Claim`: `Claimed` for the first caller,
+`AlreadyClaimed` while that claim stands. The handler matches `Claimed` with an
+`else` branch that returns at once, so a second delivery of a handled envelope
+does not send a second receipt. The claim is race-free: if two deliveries arrive
+together, only one wins.
 
 That guarantee is narrower than it looks, and the listing shows where. The claim
 is taken before the send, and Bynk releases it if the handler fails, so a fault
-there lets a redelivery try again. A fault after the mail has gone out would
-release it too, and a second delivery would send again. A send the mailer
-refuses is different: the handler logs it and returns normally, so the claim
-stays and nothing retries. And the `Idempotency` provider Bynk ships keeps its
-record in memory, so a restart forgets what it claimed. Handling each fact once
-is a discipline this subscriber follows, with gaps the code makes visible. It is
-not a property of the boundary.
+there lets a redelivery try again. A fault after the mail has gone out releases
+it too, and the redelivery sends again. A send the mailer refuses is different:
+the handler logs it and returns normally, so the claim stays and nothing
+retries. How durable the record is depends on where the program runs. On
+Cloudflare Workers it is kept in a database; in a Node or browser bundle it is
+held in memory, and a restart forgets it. Handling each fact once is a
+discipline this subscriber follows, with gaps the code makes visible. It is not
+a property of the boundary.
 
 Two rules on the emitting side do come from the language.
 
-First, an emission is released only if the handler that raised it commits. A
+First, an emission is released only if the handler that raised it succeeds. A
 handler that emits and then faults, for instance because an invariant refuses
-a commit later in the same handler, delivers nothing. The announcement and the
-state change it describes stand or fall together.
+a commit later in the same handler, delivers nothing. The promise covers that
+handler's own work, and no more. In the listing above, the service emits after
+the agent has already committed. If the event then cannot be handed to its
+queue, the order stays paid and unannounced, and a repeated payment announces
+nothing. Emitting from the agent handler that changes the state narrows this
+gap: on Workers, the emission is then recorded in the same commit as the state
+and sent from that record.
 
 #lead-in[
 Second, only the context that declares an event may emit it. Suppose
@@ -379,7 +388,7 @@ The contrasts can be summarised without collapsing them:
       [Queue], [A delivered message], [Acknowledgement or redelivery], [May repeat; duplicates matter],
       [Cron], [A schedule firing], [Logged success or failure], [The declared scheduled instant],
       [WebSocket], [An authenticated upgrade], [The connection's lifecycle effect], [A connection outlives handlers],
-      [Event], [A fact another context committed], [Its own reaction; nothing returns to the emitter], [After the emitter commits; no redelivery],
+      [Event], [A fact another context committed], [Its own reaction; nothing returns to the emitter], [After the emitter commits; a fault is retried],
     )
   ],
   caption: [A shared domain operation does not imply a shared boundary contract.],
@@ -389,7 +398,7 @@ The handler forms and return types are not ceremony around the same callback.
 They identify who has agency after the handler finishes. An HTTP result gives
 the remote caller information. A queue result instructs the broker. A cron
 result records the run. A WebSocket lifecycle handler changes the state of a
-continuing conversation. An event handler answers to no one: it reacts to a fact
+continuing conversation. An event handler returns no verdict: it reacts to a fact
 whose owner has already moved on.
 
 There are further protocol details: path admission and status codes, malformed
@@ -416,9 +425,10 @@ That can be the right design, especially when platform choice or protocol
 details change frequently. Bynk's closed set of entry protocols is a cost. A
 new transport cannot be introduced as an ordinary library interface; the
 language, compiler, and runtime must agree on its semantics. Even within the
-supported set, deployment policies such as dead-letter configuration remain
-outside the program. Nor does the language decide whether a fact needs a
-durable log or a retry; at present it offers neither.
+supported set, a program can state only the delivery policy the language
+provides, such as how often a message or event is retried. An event that a
+subscriber keeps failing on is dead-lettered on Workers, but there is no durable
+log of facts from which a subscriber could replay history.
 
 Bynk's wager is that these five boundaries are common and consequential enough
 to deserve language support. Their source forms preserve the questions that a

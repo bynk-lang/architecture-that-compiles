@@ -276,7 +276,8 @@ hand-written TypeScript caller has no fingerprint, so its call is refused
 before the body is read. Existing code therefore reaches a Bynk context through
 the same doors the outside world uses: an HTTP route, with its actor contract
 and admission checks, or a queue the context consumes, where a malformed
-message is logged and returned for redelivery rather than handled.
+message is never handled: it is logged, then dead-lettered if the consumer
+names a dead-letter queue and dropped if not.
 
 That has a consequence worth stating plainly. The guarantees this book has
 described hold inside the Bynk part of the system. The checked `consumes`
