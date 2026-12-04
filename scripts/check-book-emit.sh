@@ -21,6 +21,10 @@
 # project is copied to a temporary directory first and the snippets tree is
 # never written to.
 #
+# A committed lock is evidence too: chapter 14 prints a diff of two of them. A
+# build, accepted or refused, must leave a committed lock as it is. A release
+# that rewrites one fails the gate until the locks are rebaselined.
+#
 # Builds listed in snippets/EMIT-BASELINE are known to fail. They are reported
 # without failing the gate, and a listed build that starts to pass fails it with
 # a note to delete its line, so the baseline can only shrink.
@@ -62,6 +66,17 @@ is_baselined() {
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
+# Whether the copy's build changed a lock the project commits. Untracked locks
+# are build output and are not compared.
+lock_rewritten() {
+  git -C "$1" ls-files --error-unmatch bynk.schema.lock >/dev/null 2>&1 &&
+    ! cmp -s "$1/bynk.schema.lock" "$2/bynk.schema.lock"
+}
+
+report_lock() {
+  printf '  FAIL  %-42s %s: the build rewrites the committed bynk.schema.lock; rebaseline it\n' "$1" "$2"
+}
+
 fail=0
 checked=0
 skipped=0
@@ -95,6 +110,10 @@ while IFS= read -r toml; do
       else
         printf '  ok    %-42s %s: refused [%s]\n' "$rel" "$target" "$code"
       fi
+      if lock_rewritten "$dir" "$copy"; then
+        report_lock "$rel" "$target"
+        fail=$((fail + 1))
+      fi
     done
     continue
   fi
@@ -122,6 +141,10 @@ while IFS= read -r toml; do
       fail=$((fail + 1))
     else
       printf '  ok    %-42s %s\n' "$rel" "$target"
+    fi
+    if lock_rewritten "$dir" "$copy"; then
+      report_lock "$rel" "$target"
+      fail=$((fail + 1))
     fi
   done
 done < <(find "$SNIPPETS" -name bynk.toml | sort)
