@@ -261,11 +261,17 @@ for the author, not build inputs — this repository compiles without them.
     undecodable queue message is logged `queue <name> undecodable` and
     dead-lettered or dropped; subscribers log `EventDelivery faulted` and
     `EventDelivery dead-lettered`). The figure's lead-in no longer names a
-    release. The other rows and the observability paragraph were not fully
-    re-verified.
+    release. The other rows were not all re-verified.
+  - The paragraphs after the figure were rewritten at 0.902.18. Read in the
+    generated Workers code: the four `Logger` levels print the string
+    unchanged; `log` adds `trace`; fault, `EventDelivery` and caller-side
+    `ContractMismatch` lines carry the trace; `wrangler.toml` enables
+    observability. From the reference and `--help`, not run: `log` is
+    experimental, `trace_sample`, and `bynk tail`'s source mapping.
   - `Logger.info` printed the message unchanged.
-  - The generated `wrangler.toml` holds only `name`, `main`,
-    `compatibility_date` and bindings, with no observability settings.
+  - The generated `wrangler.toml` held only `name`, `main`,
+    `compatibility_date` and bindings, with no observability settings
+    (superseded at 0.902.18, above).
   From Bynk's documentation, not run: the two-level `Logger` API; debugging
   with `--inspect` and frames named by operation; debug metadata kept out of
   deployed Workers; no tracing, metrics or correlation IDs documented. That

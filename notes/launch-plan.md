@@ -163,7 +163,7 @@ re-verified against 1.0.0, then reworded or deleted:
 | ch 8, "One adapter per protocol" | "there is no durable log of facts from which a subscriber could replay history" |
 | ch 9, "Realism should be a setting" | `unit` tier does not synthesise returns for unstubbed seams |
 | ch 9, "Generate histories…" | Histories cover one agent only |
-| ch 9, "After the tests pass" | Re-check every row of the table and the observability paragraph (two log levels, no tracing, no metrics, no correlation IDs, no observability settings, no deployed source maps). At 0.902.18 the generated code carries trace IDs and enables observability, so the paragraph is out of date |
+| ch 9, "After the tests pass" | Re-check every row of the table and the paragraphs after it (log levels and trace IDs, log collection and request traces, no metrics, `bynk tail` source mapping) |
 | ch 11, "How much survives without Cloudflare" | No second production runtime; bundle target behaviour |
 | ch 13, "Shipping one context at a time" | Deploy-time skew check is one-directional; `ContractMismatch` is thrown, not returned |
 | ch 14, "One context at a time" and "The way back out" | Fingerprint behaviour for hand-written callers; generated tree has no package dependencies |

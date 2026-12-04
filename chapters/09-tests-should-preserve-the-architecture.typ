@@ -339,28 +339,29 @@ show, and logs the refusal with both fingerprints. The calling Worker logs the
 same mismatch before the refusal becomes a fault. Its route still answers a
 bare 500, so the operator can see what went wrong and the client cannot.
 
-Everything else is left to the team and the platform. `Logger` has two levels,
-`info` and `error`, and takes a plain string, which Bynk prints unchanged: no
-context, handler, or request identifier is attached. Bynk provides no tracing,
-no metrics, and no correlation identifier across contexts. Nor does the
-generated deployment configuration switch on any of the platform's own
-observability. Bynk's design treats tracing as a cross-cutting concern that
-belongs in a capability, and a capability seam is exactly where a provider
-could time or record every call to a bank. But no such provider ships.
+Beyond that, the help thins. `Logger` writes a message at one of four levels,
+and prints the string unchanged, with no request identifier attached; a
+structured `log` operation that adds one is still experimental. Bynk does carry
+a trace identifier from context to context, and its own log lines for faults
+and event delivery name it, so an operator can follow a request across Workers.
+The generated configuration switches on the platform's log collection, and a
+deployment may ask for a sample of request traces. Bynk records no metrics of
+its own, and decides nothing about what should raise an alert.
 
-Debugging is stronger, and it is local. Source maps and Bynk's own debug
-metadata let a debugger stop on a `.bynk` line, under `bynk test --inspect` or
-`bynk dev --inspect`, and name each frame after the handler it belongs to.
-Those artefacts belong to local builds. Nothing in a deployed Worker maps a
-production stack trace back to the source a reader would recognise.
+Debugging is strongest locally. Source maps and Bynk's own debug metadata let a
+debugger stop on a `.bynk` line, under `bynk test --inspect` or
+`bynk dev --inspect`, and name each frame after the handler it belongs to. In
+production, `bynk tail` streams a deployed Worker's logs and maps stack frames
+back to `.bynk` locations. It builds those maps from the current checkout, so it
+helps only when the checkout matches what was deployed.
 
 So the confidence the language adds after deployment is real and narrow. When
 a declared rule refuses something, the operator learns which rule it was. When
-anything else fails, the operator has what any well-kept JavaScript service
-logs: the exception and where it escaped. A team running Bynk in production needs the same
-observability work it would do for TypeScript: a logging convention, a tracing
-library behind an adapter, and the platform's own tools. The model gives that
-work well-named places to attach. It does not do the work.
+an adapter or the host fails, the operator has the exception, where it escaped,
+and the trace it belongs to. A team running Bynk in production still needs much
+of the observability work it would do for TypeScript: a logging convention,
+metrics, alerts, and the platform's own tools. The model gives that work
+well-named places to attach. It does not do the work.
 
 == Mocks, spies, and property tests <ix-09-mocks-spies-and-property-tests>
 
