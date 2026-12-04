@@ -2,14 +2,15 @@ build/
 output/pdf/
 
 # Written into snippet projects by bynk: `test` emits out/ and out-js/, and
-# `compile` writes a bynk.schema.lock (empty here, as no snippet declares an
-# event). None of it is printed in the book.
+# `compile` writes a bynk.schema.lock recording event schemas and agents' stored
+# state. These are build output, except for the locks excepted below.
 snippets/**/out/
 snippets/**/out-js/
 snippets/**/bynk.schema.lock
-# Chapter 13's step 6 is about the schema registry, so its locks are evidence:
-# each records the event history that project's build is checked against.
-!snippets/chapter-13/step-6-*/bynk.schema.lock
+# Chapter 14's step 6 is about the schema registry, so its locks are evidence:
+# each records what that project's build is checked against, and one diff is
+# printed.
+!snippets/chapter-14/step-6-*/bynk.schema.lock
 
 # Editor / OS
 .DS_Store

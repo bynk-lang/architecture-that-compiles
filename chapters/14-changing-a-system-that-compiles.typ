@@ -405,7 +405,8 @@ A service contract is checked at the moment two Workers call each other. An
 event's shape has a longer life. Publishers and subscribers deploy separately,
 so for a while a subscriber built from one version of the source receives
 messages built from another. Bynk does not leave that to luck. It keeps a
-record of every shape an event has had.#footnote[
+committed record of each event's current shape and version, and version control
+keeps the earlier ones.#footnote[
   Backward and forward compatibility in message encodings is treated in depth
   in chapter 4 of Martin Kleppmann's _Designing Data-Intensive Applications_.
 ]
@@ -464,7 +465,7 @@ breaking change a new event type name instead
 Nothing in the current source is inconsistent. The disagreement is with
 history, which is why the refusal needs the lock file: subscribers already deployed, and
 messages already in flight, that expect `cents` to be a number. The registry is
-how the program remembers its own past shapes. Its prescription is to give a
+how the program remembers the shape it has already promised. Its prescription is to give a
 breaking change a new name, an `OrderSettled` that subscribers adopt
 deliberately, rather than reuse an old name for a new meaning.
 

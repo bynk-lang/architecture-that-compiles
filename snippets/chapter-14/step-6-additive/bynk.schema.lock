@@ -1,4 +1,4 @@
-version = 1
+version = 2
 
 [events."commerce.orders.OrderPaid"]
 schema = 2
@@ -22,3 +22,21 @@ default = false
 name = "orderId"
 type = "String"
 default = false
+
+[agents."commerce.orders.Order"]
+version = 1
+floor = 1
+
+[[agents."commerce.orders.Order".shapes]]
+version = 1
+additive = false
+
+[[agents."commerce.orders.Order".shapes.fields]]
+name = "paid"
+kind = "Cell"
+type = "Bool"
+refinement = "Bool"
+
+[[agents."commerce.orders.Order".shapes.fields.paths]]
+path = "paid"
+type = "Bool"

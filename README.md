@@ -160,6 +160,12 @@ It needs `tsc` on `PATH`, or `TSC=/path/to/tsc`; CI pins TypeScript 5.9.3. Build
 known to fail are listed, with the reason, in `snippets/EMIT-BASELINE`. Like the
 formatting baseline below, it is a ratchet that can only shrink.
 
+The same gate holds committed schema locks. Chapter 14's step 6 projects commit
+`bynk.schema.lock`, and the chapter prints a diff of two of them, so a build
+that would rewrite a committed lock fails. When a release changes what it writes
+there, rebuild the locks in order (announced, then additive from the announced
+lock; retyped takes the additive lock) and regenerate the diffs.
+
 Canonical formatting is per project: each `bynk.toml` carries a `[fmt]` section
 (`indent`, `max_line_width`, `trailing_comma`) that `bynk fmt` reads for the
 files inside that project. Reading `[fmt]` requires Bynk 0.243.0 or newer;

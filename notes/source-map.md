@@ -415,7 +415,7 @@ for the author, not build inputs — this repository compiles without them.
     then `charge`). Agent commits made before a fault stand (chapter 5).
 - Step 6 (event schema evolution) uses three projects derived from
   `chapter-08/events`, each with its `bynk.schema.lock` committed (a
-  `.gitignore` exception):
+  `.gitignore` exception; no other snippet project commits one):
   - `step-6-announced` is baselined at schema 1.
   - `step-6-additive` adds `currency: String = "GBP"`. Built from the
     announced lock, it moves to schema 2. The printed lock diff is generated
@@ -423,8 +423,9 @@ for the author, not build inputs — this repository compiles without them.
   - `step-6-retyped` retypes `cents` to `String`. It passes `bynk check`, but
     `bynk compile` against the additive lock refuses it with the quoted
     `bynk.event.non_additive_schema_change` message and leaves the lock
-    unchanged. This is gated as a `build-fail` expectation, which
-    `check-book-emit.sh` asserts on both targets.
+    unchanged. This was gated as a `build-fail` expectation; since `check`
+    began reading the lock it is a `fail` expectation, and the emit gate skips
+    it.
   Checked at 0.313.0:
   - `bynk check` neither reads nor writes the lock; `bynk compile` does both.
   - Constructing the event still requires the defaulted field
@@ -434,6 +435,16 @@ for the author, not build inputs — this repository compiles without them.
     (`StructuralMismatch`).
   - The step-6 orders Worker stamps `schemaVersion: 2` on emission. Re-read at
     0.902.18 (#89), with the emission now in the agent.
+  Rechecked at 0.902.18 (#91), run on copies of the projects:
+  - The three locks were rebuilt from the announced baseline. The lock is now
+    format `version = 2` and also records the `Order` agent's stored shape.
+  - `bynk check` reads the lock and does not write it; on the retyped project
+    it now reports the refusal itself. A refused build leaves the lock
+    unchanged.
+  - The bundle and workers builds write the same lock. Deleting it and
+    rebuilding puts the event back at schema 1.
+  - An event's entry holds its current fields and schema number, not earlier
+    shapes.
 - `chapter-08/events` and the three step-6 projects format at 77 columns, not
   80: the narrower width breaks `markPaid`'s signature, which otherwise wraps in
   print. At 77 the formatter also writes `else {}` in `receipts`.

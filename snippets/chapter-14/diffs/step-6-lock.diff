@@ -1,7 +1,7 @@
 --- a/bynk.schema.lock
 +++ b/bynk.schema.lock
 @@ -1,7 +1,7 @@
- version = 1
+ version = 2
  
  [events."commerce.orders.OrderPaid"]
 -schema = 1
