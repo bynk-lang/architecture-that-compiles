@@ -161,7 +161,7 @@ handler:
   ) + "\n\n" + source-lines(
     "../snippets/chapter-05/declared/src/commerce/baskets.bynk",
     40,
-    57,
+    56,
   ),
   lang: "bynk",
 )

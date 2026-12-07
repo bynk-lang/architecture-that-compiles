@@ -25,11 +25,11 @@ agent Order {
 }
 
 service pay {
-	on call(
-		orderId: String,
-		email: String,
-		cents: Int
-	) -> Effect[Bool] by Caller given Events {
+	on call(orderId: String, email: String, cents: Int)
+		-> Effect[Bool]
+		by Caller
+		given Events
+	{
 		let accepted <- Order(orderId).markPaid()
 		if accepted {
 			do Events.emit[OrderPaid](OrderPaid {

@@ -25,10 +25,10 @@ service TrackingGateway from websocket(in: ClientFrame, out: ServerFrame) {
 		let _ <- Tracking(trackingId).join(user.identity, connection)
 	}
 
-	on message(
-		trackingId: TrackingId,
-		frame: ClientFrame
-	) -> Effect[()] by user: Subscriber {
+	on message(trackingId: TrackingId, frame: ClientFrame)
+		-> Effect[()]
+		by user: Subscriber
+	{
 		let _ <- Tracking(trackingId).received(user.identity, frame)
 	}
 
@@ -42,10 +42,9 @@ agent Tracking {
 
 	store connections: Map[CustomerId, Connection[ServerFrame]]
 
-	on call join(
-		user: CustomerId,
-		conn: Connection[ServerFrame]
-	) -> Effect[()] {
+	on call join(user: CustomerId, conn: Connection[ServerFrame])
+		-> Effect[()]
+	{
 		let _ <- connections.put(user, conn)
 	}
 

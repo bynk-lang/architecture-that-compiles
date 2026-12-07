@@ -39,11 +39,10 @@ agent Basket {
 }
 
 service setBasketLine {
-	on call(
-		owner: CustomerId,
-		sku: Sku,
-		quantity: Quantity
-	) -> Effect[()] by Caller {
+	on call(owner: CustomerId, sku: Sku, quantity: Quantity)
+		-> Effect[()]
+		by Caller
+	{
 		do Basket(owner).setLine(sku, quantity)
 	}
 }

@@ -132,7 +132,7 @@ The HTTP service makes that connection at each handler:
   source-lines(
     "../snippets/chapter-07/declared/src/commerce/baskets/basket.bynk",
     27,
-    45,
+    46,
   ),
   lang: "bynk",
 )

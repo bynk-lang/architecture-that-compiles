@@ -105,7 +105,7 @@ concentrate on the outcomes:
   ) + "\n\n" + source-lines(
     "../snippets/chapter-03/declared/src/commerce/orders.bynk",
     10,
-    24,
+    23,
   ),
   lang: "bynk",
 )
@@ -222,8 +222,8 @@ The service can then keep its successful path readable:
     1,
   ) + "\n\n" + source-lines(
     "../snippets/chapter-03/declared/src/commerce/orders.bynk",
-    24,
-    33,
+    23,
+    32,
   ),
   lang: "bynk",
 )

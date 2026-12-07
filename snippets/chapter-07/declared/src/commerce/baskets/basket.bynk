@@ -36,9 +36,10 @@ service api from http {
 		Ok(basket)
 	}
 
-	on GET("/admin/baskets/:owner") (
-		owner: CustomerId
-	) -> Effect[HttpResult[BasketView]] by Admin {
+	on GET("/admin/baskets/:owner") (owner: CustomerId)
+		-> Effect[HttpResult[BasketView]]
+		by Admin
+	{
 		let basket <- Basket(owner).view()
 		Ok(basket)
 	}
