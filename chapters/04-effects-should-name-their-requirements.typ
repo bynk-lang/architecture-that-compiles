@@ -98,7 +98,7 @@ The payment operation carries that distinction in its type:
   ) + "\n\n" + source-lines(
     "../snippets/chapter-04/declared/src/commerce/payment.bynk",
     34,
-    42,
+    46,
   ),
   lang: "bynk",
 )

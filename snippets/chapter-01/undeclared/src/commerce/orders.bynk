@@ -5,10 +5,10 @@ exports transparent { OrderError }
 type OrderError = enum { PaymentDeclined }
 
 service place {
-	on call(
-		id: String,
-		cents: Int
-	) -> Effect[Result[String, OrderError]] by Caller {
+	on call(id: String, cents: Int)
+		-> Effect[Result[String, OrderError]]
+		by Caller
+	{
 		let decision <- commerce.payment.authorise(cents)
 		match decision {
 			Ok(_) => Ok(id),

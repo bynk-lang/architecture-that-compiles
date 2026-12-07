@@ -14,10 +14,10 @@ agent Order {
 
 	store paid: Cell[Bool]
 
-	on call markPaid(
-		email: String,
-		cents: Int
-	) -> Effect[Bool] given Events {
+	on call markPaid(email: String, cents: Int)
+		-> Effect[Bool]
+		given Events
+	{
 		if paid {
 			false
 		} else {
@@ -33,11 +33,10 @@ agent Order {
 }
 
 service pay {
-	on call(
-		orderId: String,
-		email: String,
-		cents: Int
-	) -> Effect[Bool] by Caller {
+	on call(orderId: String, email: String, cents: Int)
+		-> Effect[Bool]
+		by Caller
+	{
 		Order(orderId).markPaid(email, cents)
 	}
 }

@@ -80,7 +80,7 @@ The HTTP and queue handlers make different translations:
   source-lines(
     "../snippets/chapter-08/declared/src/commerce/notifications.bynk",
     23,
-    51,
+    57,
   ),
   lang: "bynk",
 )
@@ -123,8 +123,8 @@ A schedule has neither a request caller nor a message to acknowledge:
   [A scheduled run receives its intended instant and reports a logged result],
   source-lines(
     "../snippets/chapter-08/declared/src/commerce/notifications.bynk",
-    51,
-    67,
+    57,
+    74,
   ),
   lang: "bynk",
 )
@@ -216,7 +216,7 @@ because another owner is responsible for the live resource:
   source-lines(
     "../snippets/chapter-08/declared/src/commerce/tracking.bynk",
     38,
-    57,
+    56,
   ),
   lang: "bynk",
 )

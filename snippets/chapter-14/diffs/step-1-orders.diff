@@ -18,14 +18,15 @@
  		}
  	}
  }
-@@ -107,8 +110,11 @@
+@@ -107,9 +110,12 @@
  
- 	on GET("/orders/:id") (
- 		id: OrderId
--	) -> Effect[HttpResult[OrderView]] by Customer {
+ 	on GET("/orders/:id") (id: OrderId)
+ 		-> Effect[HttpResult[OrderView]]
+-		by Customer
++		by customer: Customer
+ 	{
 -		let order <- Order(id).view()
 -		Ok(order)
-+	) -> Effect[HttpResult[OrderView]] by customer: Customer {
 +		let order <- Order(id).viewFor(customer.identity)
 +		match order {
 +			Some(view) => Ok(view),

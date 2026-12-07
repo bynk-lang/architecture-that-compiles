@@ -38,10 +38,10 @@ agent Stock {
 }
 
 service reserve {
-	on call(
-		sku: Sku,
-		quantity: Quantity
-	) -> Effect[Result[(), StockError]] by Caller {
+	on call(sku: Sku, quantity: Quantity)
+		-> Effect[Result[(), StockError]]
+		by Caller
+	{
 		Stock(sku).hold(quantity)
 	}
 }

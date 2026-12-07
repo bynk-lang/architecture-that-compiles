@@ -33,9 +33,11 @@ provides Audit = LoggedAudit given Log {
 }
 
 service authorise {
-	on call(
-		cents: Cents
-	) -> Effect[Result[String, PaymentError]] by Caller given Bank, Audit {
+	on call(cents: Cents)
+		-> Effect[Result[String, PaymentError]]
+		by Caller
+		given Bank, Audit
+	{
 		let outcome <- Bank.charge(cents)
 		let reference = outcome?
 		do Audit.authorised(reference)

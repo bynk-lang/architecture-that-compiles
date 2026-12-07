@@ -89,10 +89,10 @@ agent Order {
 }
 
 service api from http {
-	on POST("/orders/:id") (
-		id: OrderId,
-		body: OrderRequest
-	) -> Effect[HttpResult[OrderView]] by customer: Customer {
+	on POST("/orders/:id") (id: OrderId, body: OrderRequest)
+		-> Effect[HttpResult[OrderView]]
+		by customer: Customer
+	{
 		let Ok(_) <- Order(id).begin(customer.identity) else {
 			Conflict("order was already submitted")
 		}
@@ -113,9 +113,10 @@ service api from http {
 		Created(order)
 	}
 
-	on GET("/orders/:id") (
-		id: OrderId
-	) -> Effect[HttpResult[OrderView]] by customer: Customer {
+	on GET("/orders/:id") (id: OrderId)
+		-> Effect[HttpResult[OrderView]]
+		by customer: Customer
+	{
 		let order <- Order(id).viewFor(customer.identity)
 		match order {
 			Some(view) => Ok(view),
