@@ -1,16 +1,18 @@
 --- a/src/commerce/orders.bynk
 +++ b/src/commerce/orders.bynk
-@@ -104,10 +104,18 @@
+@@ -115,11 +115,19 @@
  		let Ok(reference) <- Payments.charge(
  			customer.identity,
  			body.cents
 -		) else {
 -			do Inventory.release(body.sku, body.quantity)
+-			do Order(id).releaseStock()
 -			do Order(id).reject()
 -			ServiceUnavailable("payment failed")
 +		) else match {
 +			Err(failure) => {
 +				do Inventory.release(body.sku, body.quantity)
++				do Order(id).releaseStock()
 +				do Order(id).reject()
 +				match failure {
 +					Declined => UnprocessableEntity("payment was declined"),
@@ -21,5 +23,5 @@
 +				}
 +			},
  		}
- 		let order <- Order(id).markPaid(reference)
- 		Created(order)
+ 		let Ok(order) <- Order(id).markPaid(reference) else {
+ 			Conflict("order is no longer reserved")

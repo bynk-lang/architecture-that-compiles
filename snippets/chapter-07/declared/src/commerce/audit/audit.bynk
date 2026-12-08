@@ -1,7 +1,15 @@
 context commerce.audit
 
+type AuditEntry = {
+	event: String,
+	recordedBy: String,
+}
+
 service audit {
-	on call(event: String) -> Effect[Result[String, String]] by c: Caller {
-		Ok(c.identity)
+	on call(event: String) -> Effect[AuditEntry] by c: Caller {
+		AuditEntry {
+			event: event,
+			recordedBy: c.identity,
+		}
 	}
 }

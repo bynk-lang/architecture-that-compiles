@@ -1,0 +1,12 @@
+# Committed locks in refused snippet projects (scripts/check-book-emit.sh).
+#
+# A project that `bynk check` refuses against its committed bynk.schema.lock is
+# never built, so nothing would notice if a Bynk release changed what that lock
+# should hold, and the refusal could start to test a stale file. Each such lock
+# is a copy of the lock its parent project commits, and the parent's own lock
+# is checked against what its build writes. The emit gate fails when a copy
+# drifts from its parent.
+#
+# Columns (tab-separated): <refused project>	<parent project>
+chapter-05/renamed	chapter-05/declared
+chapter-14/step-6-retyped	chapter-14/step-6-additive

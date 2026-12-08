@@ -1,5 +1,9 @@
 #import "../template.typ": code-listing, compiler-message, lead-in
 
+#let source-lines(path, start, end) = {
+  read(path).split("\n").slice(start, end).join("\n")
+}
+
 = A data shape is not a domain model <a-data-shape-is-not-a-domain-model>
 
 The ordering system now has a visible boundary. Its context declares that it
@@ -208,8 +212,8 @@ input. At those edges the program has a base value and no entitlement to trust
 it. A useful constrained type must therefore explain not only what it means,
 but how values are admitted.
 
-Bynk provides two paths, because the program can know a value in two different
-ways.
+Bynk provides two paths inside the program, because the program can know a
+value in two different ways, and applies the same rule at its edges.
 
 #figure(
   block(width: 100%)[
@@ -226,9 +230,10 @@ ways.
       ),
       [Known literal], [Predicate checked at compile time], [The refined value, or a compiler refusal],
       [Runtime value], [Checked construction with `.of`], [`Result[T, ValidationError]`],
+      [Request or message field], [Predicate checked as the boundary decodes it], [The refined value, or a `400` before the handler runs],
     )
   ],
-  caption: [Two admission paths preserve one rule: an unchecked runtime value is not silently trusted.],
+  caption: [Every admission path preserves one rule: an unchecked runtime value is not silently trusted.],
 )
 
 A literal written in a position that expects a refined type is already known to
@@ -304,11 +309,15 @@ an `Int`; afterwards it is a `Quantity`. That change lets functions state the
 proofs they require:
 ]
 
-```bynk
-fn allocate(quantity: Quantity) -> Allocation {
-  -- this operation begins after range validation
-}
-```
+#code-listing(
+  [A function that can only be called with an admitted quantity],
+  source-lines(
+    "../snippets/chapter-02/declared/src/commerce/values/allocation.bynk",
+    6,
+    10,
+  ),
+  lang: "bynk",
+)
 
 The important line is the parameter, not the comment. Every caller must supply
 a value that has already crossed an admission path. Moving the check is no
@@ -328,9 +337,10 @@ erase.
 
 == Opacity is authority, not decoration <ix-02-opacity-is-authority-not-decoration>
 
-Opaque identifiers introduce a related boundary. Outside their defining
-commons, code cannot inspect the raw string or mint an identifier by using the
-base representation directly. It must use the API the owner provides. That
+Opaque identifiers introduce a related boundary. Outside their defining commons,
+code cannot inspect the raw string or mint an identifier by using the base
+representation directly. It must use the API the owner provides, or receive the
+identifier from a boundary that decodes it against the declared predicate. That
 makes construction policy part of the type's design rather than a suggestion
 attached to a factory function.
 

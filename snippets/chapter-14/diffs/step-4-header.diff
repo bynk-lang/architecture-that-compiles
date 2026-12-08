@@ -5,6 +5,6 @@
  consumes commerce.inventory as Inventory
  consumes commerce.payments as Payments
 +consumes commerce.fraud as Fraud
- exports transparent { OrderError, OrderView }
+ exports transparent { OrderError, OrderView, Stage }
  
  actor Customer {

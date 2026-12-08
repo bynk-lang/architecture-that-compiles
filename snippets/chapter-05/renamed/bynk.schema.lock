@@ -1,0 +1,51 @@
+version = 2
+
+[events]
+
+[agents."commerce.baskets.Basket"]
+version = 1
+floor = 1
+
+[[agents."commerce.baskets.Basket".shapes]]
+version = 1
+additive = false
+
+[[agents."commerce.baskets.Basket".shapes.fields]]
+name = "lines"
+kind = "Map"
+type = "String, Int"
+refinement = "String where MinLength(1), Int where InRange(1, 100)"
+
+[[agents."commerce.baskets.Basket".shapes.fields.paths]]
+path = "lines#0"
+type = "String"
+refinement = "String where MinLength(1)"
+
+[[agents."commerce.baskets.Basket".shapes.fields.paths]]
+path = "lines#1"
+type = "Int"
+refinement = "Int where InRange(1, 100)"
+
+[[agents."commerce.baskets.Basket".shapes.fields]]
+name = "note"
+kind = "Cell"
+type = "Option[String]"
+refinement = "Option[String]"
+
+[[agents."commerce.baskets.Basket".shapes.fields.paths]]
+path = "note"
+type = "Option"
+
+[[agents."commerce.baskets.Basket".shapes.fields.paths]]
+path = "note?"
+type = "String"
+
+[[agents."commerce.baskets.Basket".shapes.fields]]
+name = "revision"
+kind = "Cell"
+type = "Int"
+refinement = "Int"
+
+[[agents."commerce.baskets.Basket".shapes.fields.paths]]
+path = "revision"
+type = "Int"

@@ -109,6 +109,19 @@ One active basket per customer. Store: `lines: Map[Sku, Quantity]`,
 authenticated caller" land exactly, and removes a redundant identifier.
 
 ### `Order` — key `OrderId` (ch 6 lifecycle; assembled in ch 12)
+
+> **Superseded (8 December 2026).** Ch 6's `Order` carries the payment
+> reference in `Paid(ref: PaymentRef)`, holds `lines: Map[Sku, Quantity]`, and
+> declares `placed_has_lines` and `paid_is_terminal`. The Chapter 13 system's
+> `Order` was moved to a sum type at the same time: `state: Cell[Lifecycle]`,
+> with `Lifecycle = Draft | Open(owner: CustomerId, stage: Stage)` and
+> `Stage = Placed | Reserved | Paid(paymentRef: String) | Rejected`, and
+> `paid_is_terminal` as its only contract. `markPaid` accepts only `Reserved`.
+> Ch 14 step 2 adds `releaseStock` (`Reserved → Placed`) and the transition
+> `rejection_releases_stock`, in place of the `reserved` flag and the
+> `rejected_holds_no_stock` invariant. The two agents share the sum-typed
+> lifecycle and `paid_is_terminal`; they no longer share field names. The list
+> below is the earlier plan.
 Canonical full shape (ch 6 presents the invariant/transition subset; ch 12 reads
 the whole):
 - `status: Cell[OrderStatus]` — sum `Draft | Placed | Paid | Rejected`, start `Draft`

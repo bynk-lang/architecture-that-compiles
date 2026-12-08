@@ -311,7 +311,8 @@ event loop, and platform lifetime rules shape effect execution.
 It also inherits ecosystem risk. Dependencies can be compromised; platforms
 can change limits or pricing; TypeScript can tighten a rule the emitter relied
 on. Separately deployed contexts can run incompatible contracts. Bynk detects
-that skew, but does not negotiate versions.
+that skew, and lets a callee keep answering older callers it can still serve,
+but it does not negotiate versions.
 
 A bespoke runtime would trade those dependencies for different ones, not
 abolish them. The question is whether the inherited constraints fit the

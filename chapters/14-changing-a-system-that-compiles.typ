@@ -24,12 +24,12 @@ one.
   the change that follows it.
 ]
 
-This chapter works through six requirements against the Chapter 13 system: four
-changes to its source, one deploy made the way independent teams ship, and one
-change to the shape of the event Chapter 8 introduced. Each change is a separate compiled
-project, and each diff below is generated from two of them. The question for
-every change is the same: what did the compiler require, what did it merely
-allow, and where did the decision end up?
+This chapter works through six requirements: four changes to the source of the
+Chapter 13 system, one deploy of it made the way independent teams ship, and one
+change, back in Chapter 8's system, to the shape of the event it introduced.
+Each change is a separate compiled project, and each diff below is generated
+from two of them. The question for every change is the same: what did the
+compiler require, what did it merely allow, and where did the decision end up?
 
 #lead-in[
 The requirements are ordinary ones:
@@ -74,7 +74,7 @@ it does not know which orders belong to whom. Chapter 7 drew that line, and it
 holds here: object-level authorisation is a rule the team has to state.
 
 What the language changes is where the rule lives once stated. The comparison
-sits in the agent that owns the order, next to the field it reads. The
+sits in the agent that owns the order, in the match over the state it reads. The
 unconditional read no longer exists, so a later route cannot reach for it
 without adding a handler that a reviewer would see restored. The rule is not
 proved, but it is placed, and it has removed the easy way around itself.
@@ -110,9 +110,11 @@ The order side changes in three places:
   lang: "diff",
 )
 
-The payment-failure branch now calls `Inventory.release` before rejecting the
-order. `reject` clears the reservation flag. And the agent gains a third
-invariant: a rejected order holds no stock.
+The payment-failure branch now calls `Inventory.release`, then tells the order
+that its stock has gone back, before rejecting it. The order gains a handler for
+that, `releaseStock`, which moves a reserved order back to `Placed`. And the
+agent gains a second transition: an order that holds stock may not become
+`Rejected` in one step. `reject` itself is unchanged.
 
 Notice what did not change. The context header is identical. Orders already
 consumed inventory, so calling one more of its services needs no new
@@ -121,26 +123,36 @@ to an existing edge, not a new edge. A reviewer can tell those apart by
 whether the header moved.
 
 #lead-in[
-The invariant is the more interesting line. Chapter 13 observed that "the
-model never claimed that rejected orders release stock." Now it does. The
-claim also reaches backwards. Run the Chapter 13 version of `reject`, which
-set the status but left the flag, against the new invariant, and the commit is
-refused:
+The transition is the more interesting line. Chapter 13 observed that "the
+model never claimed that rejecting an order releases its stock." Now it does,
+as a rule about a move rather than a state. The claim also reaches backwards.
+Call `reject` on a reserved order the way the Chapter 13 handler did, without
+the two new lines before it, and the commit is refused:
 ]
 
 #compiler-message[
-InvariantViolation: Order.rejected_holds_no_stock
+InvariantViolation: Order.rejection_releases_stock
 ]
 
 As Chapter 6 admitted, this is a runtime check, not a compile error. It fires
 when the commit runs, in a test or in production. But it turns a rule that
 existed only in the authors' intentions into one that every future handler
 must satisfy. A later maintainer who adds a new rejection path and forgets the
-flag will meet this message rather than a slow leak of reserved stock.
+release will meet this message, whether the path calls `reject` or sets the
+state itself.
+
+The rule is narrower than it sounds, though. It constrains the order's own
+record of the hold, not the stock inventory holds. `releaseStock` is the order
+being told that the stock went back, so a new path that calls `releaseStock`
+without first calling `Inventory.release` satisfies the transition and still
+leaks stock. The order cannot attest to what another owner did; that is
+Chapter 6's limit on agent-local predicates, met in practice. What would catch
+the omission is a test that drives the failure path and asks inventory, or a
+review that reads the handler.
 
 The compensation is still not a transaction. If `Inventory.release` faults,
-the handler stops before `reject`, and the order stays `Placed` with its
-reservation. That state satisfies every invariant and is still stuck. Chapter 5's
+the handler stops before `releaseStock`, and the order stays `Reserved` with
+its stock held. That state breaks no rule and is still stuck. Chapter 5's
 boundary has not moved: each owner commits alone. What the change has bought
 is a stated rule and an attempted repair, not atomicity across two agents.
 
@@ -261,8 +273,8 @@ The handler that uses the new edge has paid for every change in this chapter:
   [Every decision in this chapter is visible in the handler, and so is their weight],
   source-lines(
     "../snippets/chapter-14/step-4-fraud-context/src/commerce/orders.bynk",
-    92,
-    130,
+    103,
+    144,
   ),
   lang: "bynk",
   whole: true,
@@ -332,17 +344,71 @@ team deploys at that point, alone:
 bynk deploy --context commerce.payments
 ```
 
-The deploy plan has one line, `redeploy commerce-payments`, and no warning.
-The live orders Worker was built before the change, and it now calls a
-payments Worker whose contract it has never seen.
+The live orders Worker was built before the change. If this payments build
+went live, orders would be calling a payments Worker whose contract it has
+never seen.
 
 #lead-in[
-Bynk anticipated this. When it compiles orders, it stamps each call to
-`charge` with a fingerprint of the contract orders was compiled against. When
-it compiles payments, it stamps the Worker with a fingerprint of the contract
-it provides. Adding a variant to an exported error changes the fingerprint.
-The new payments Worker compares the two before it reads the request, and
-refuses:
+Bynk anticipated this. When it compiles orders, it stamps each call to `charge`
+with a fingerprint of the contract orders was compiled against. When it
+compiles payments, it stamps the Worker with a fingerprint of the contract it
+provides. Adding a variant to an exported error changes the fingerprint. The
+deploy keeps a ledger of what is live and what each live Worker was compiled
+against, so it can compare the two before anything is uploaded. It refuses:
+]
+
+#compiler-message[
+bynk: `commerce-payments` no longer provides the contract its live callers
+were compiled against (bynk.deploy.contract_skew): \
+`commerce-orders` calls commerce.payments.charge — compiled against
+888e75757af17f9e, this build provides 808bfde7a21640c2 \
+Deploying this would ship a callee that rejects its live callers
+(409 ContractMismatch) on every call. \
+Deploy the whole project (`bynk deploy`) so both sides move together.
+]
+
+A fingerprint says only that two contracts differ. When the ledger also holds
+the structure of each contract, the deploy goes further: it compares the two
+by the wire format's own rules and judges each difference compatible or
+breaking. By those rules this one is breaking: the callee can send a variant,
+`Fraudulent`, which the caller does not handle. The orders source absorbed
+`Fraudulent` through its plain `else`, but that is a fact about the source the
+team has not yet deployed. The orders Worker that is live was built against a
+payments error with no such variant, and its decoder would reject one. Adding
+a variant to a response is a breaking change, whatever the newer caller's
+source would make of it.
+
+#lead-in[
+The other direction is guarded in the same way. Deploying an orders build
+compiled against the new payments contract, while the old one is still live,
+is refused too:
+]
+
+#compiler-message[
+bynk: `commerce-orders` was compiled against a contract its live dependencies
+no longer provide (bynk.deploy.contract_skew): \
+commerce.payments.charge — compiled against 808bfde7a21640c2,
+live is 888e75757af17f9e \
+Deploying this would ship a caller its callee rejects (409 ContractMismatch)
+on every call. \
+Deploy the whole project (`bynk deploy`) so both sides move together.
+]
+
+A change that _is_ compatible, such as a new field the old caller would
+ignore, need not wait for its callers. The callee can be deployed first with
+`--accept-compatible-skew`, which records the older contract in a committed
+`bynk.contracts.lock` and builds the callee to answer it as well as its own,
+until the callers catch up. Bynk does not negotiate beyond that.#footnote[
+  Service contracts that evolve independently are usually managed with
+  consumer-driven contracts (Ian Robinson). Bynk's fingerprint detects skew,
+  and its compatibility rules let a callee answer older callers it can still
+  serve; it does not negotiate versions at run time.
+] A breaking contract change is a coordinated deploy.
+
+#lead-in[
+The command line is not the only guard. A Worker pushed some other way, around
+the deploy and its ledger, still meets the fingerprint at run time. The new
+payments Worker compares the two before it reads the request, and refuses:
 ]
 
 ```text
@@ -350,54 +416,28 @@ refuses:
      "expected":"808bfde7a21640c2","actual":"888e75757af17f9e"}
 ```
 
-That refusal is the right default. The alternative is a caller decoding a
+That refusal is the right backstop. The alternative is a caller decoding a
 response against a shape that is no longer true, and the natural failure of
-that is not an error but a wrong answer. Notice, though, that the check
-detects a change; it does not judge compatibility. This old orders Worker
-would have absorbed the new variant through its plain `else` without complaint. The
-fingerprint refuses every call anyway, because Bynk does not run two versions
-of a contract side by side.#footnote[
-  Service contracts that evolve independently are usually managed with
-  consumer-driven contracts (Ian Robinson). Bynk's fingerprint detects skew
-  instead of negotiating it.
-] A contract change is a coordinated deploy.
+that is not an error but a wrong answer.
 
-The refusal also arrives somewhere the step 2 code did not plan for. On the
-caller's side, a `ContractMismatch` is thrown, not returned as an `Err`. In the
-orders handler it surfaces at the charge call, after inventory has committed
-the hold and the order has been marked reserved. The compensation branch never
-runs, because the handler never receives a payment result to branch on. Each
-failed request leaves one more order placed, reserved, and holding stock.
-Chapter 13 warned about exactly this: a failure below the declared `Result`
-skips the rejection path. Here is a way to produce one.
+It arrives somewhere the step 2 code did not plan for, though. On the caller's
+side, a `ContractMismatch` is thrown, not returned as an `Err`. In the orders
+handler it surfaces at the charge call, after inventory has committed the hold
+and the order has been marked reserved. The compensation branch never runs,
+because the handler never receives a payment result to branch on. Each failed
+request leaves one more order `Reserved`, holding its stock. Chapter 13
+warned about exactly this: a failure below the declared `Result` skips the
+rejection path. Here is a way to produce one. A handler that must compensate
+even then can ask for the call's failure as a value, with
+`Payments.charge.outcome(…)`, and release the hold when payment refused the
+call, faulted, or could not be reached; step 2 does not.
 
-#lead-in[
-The other direction is guarded earlier. Deploying an orders build compiled
-against the old payments contract, after the new one is live, is refused at
-the command line:
-]
-
-#compiler-message[
-bynk: `commerce-orders` was compiled against a contract its live dependencies
-no longer provide (bynk.deploy.contract_skew): \
-commerce.payments.charge — compiled against 888e75757af17f9e,
-live is 808bfde7a21640c2 \
-Deploying this would ship a caller its callee rejects (409 ContractMismatch)
-on every call. \
-Deploy the whole project (`bynk deploy`) so both sides move together.
-]
-
-The deploy check reads the ledger of what is live, and it guards a context
-against its own dependencies. It does not guard a context against the callers
-that depend on it. So the asymmetry is exact: ship a caller ahead of its
-contract and the command line stops you; ship a callee ahead of its callers and
-production stops them.
-
-The remedy the message names is to deploy the whole project, which pushes
+The remedy the messages name is to deploy the whole project, which pushes
 dependencies first. Even that is an ordering, not an atomic switch: for the
 moments between the payments upload and the orders upload, the old orders
-Worker still meets the new payments. What the hashes guarantee is that skew of
-any duration is loud and named, never a silent misreading of the wire.
+Worker still meets the new payments. What the checks guarantee is that skew is
+refused before it ships when it goes through the deploy, and loud and named
+when it does not, never a silent misreading of the wire.
 
 == An event outlives the shape it was sent in <ix-14-an-event-outlives-the-shape-it-was-sent-in>
 
@@ -500,29 +540,30 @@ Six changes, laid side by side:
         text(weight: "semibold")[Decided by people],
       ),
       [Order ownership], [No], [The agent that owns the order], [Who may read; what a stranger is told],
-      [Compensation], [No; enforced at commit once stated], [An inventory handler and an order invariant], [That rejection releases stock],
+      [Compensation], [No; the order's side enforced at commit once stated], [An inventory handler and an order transition], [That rejection releases stock],
       [Fraud decline], [Only once the wildcard was gone], [An exhaustive match at the HTTP boundary], [The public meaning of each failure],
       [Fraud context], [Yes], [One line in the context header], [Where fraud assessment lives],
-      [Payments shipped alone], [No; refused at runtime, and at deploy only from the caller's side], [Contract fingerprints in both Workers], [Which contexts deploy together, and in what order],
+      [Payments shipped alone], [No; the deploy refused it in both directions, and the runtime backs it up], [Contract fingerprints and the deploy ledger], [Which contexts deploy together, and in what order],
       [Event reshaped], [A retype, yes, against the lock; an added default, no], [The committed schema registry], [Whether a breaking change becomes a new event],
     )
   ],
-  caption: [The compiler forced one source change outright and refused one more against the committed lock. The deployment caught skew loudly, but stopped only one direction of it before production.],
+  caption: [The compiler forced one source change outright and refused one more against the committed lock. The deployment refused skew in either direction before it shipped, and a Worker pushed around the deploy would still meet it loudly.],
 )
 
 That table is the honest result. Of the four source changes, the compiler
 required only one. It began enforcing a second only after the team wrote the
-rule down, and it enforced a third only after the team gave up a shortcut it
-had taken earlier. The fifth change was a deployment, and there the toolchain
-turned a silent hazard into a loud one without preventing it. The sixth
-reshaped an event, and there the committed registry held the line: the build
-versioned the additive change by itself, and the checker refused the breaking
-one until it took a new name. Most of the work was judgement, and the language did not
-supply it.
+rule down, and it enforced a third only after the team gave up a shortcut it had
+taken earlier. The fifth change was a deployment, and there the toolchain
+refused a breaking skew before it shipped and kept a loud runtime refusal behind
+it, though only a whole-project deploy, with its brief ordering window, resolved
+it. The sixth reshaped an event, and there the committed registry held the line:
+the build versioned the additive change by itself, and the checker refused the
+breaking one until it took a new name. Most of the work was judgement, and the
+language did not supply it.
 
 What the language did in the source changes was keep the decision from becoming
 convention again. The ownership check removed the read that bypassed it. The
-compensation rule became an invariant that future handlers must satisfy. The
+compensation rule became a transition that future handlers must satisfy. The
 failure mapping became exhaustive, so the next variant will ask its own
 question. The fraud dependency became a declaration that deployment and tests
 now follow. The event's history became a committed record that the next build is

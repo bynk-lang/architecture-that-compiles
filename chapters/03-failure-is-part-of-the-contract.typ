@@ -371,6 +371,16 @@ and a provider state the caller is expected to handle belong in the contract.
 Memory exhaustion does not become more manageable merely because it has been
 added to every error sum. Judgement is still required at that boundary.
 
+A call across a context boundary sits between the two. A plain call keeps
+transport failure on the fault side: if payment refuses the call, faults, or
+cannot be reached, the ordering handler faults with it. When the caller does
+have a meaningful continuation, such as releasing stock it has already reserved,
+it can ask for that failure as a value. `Payment.authorise.outcome(cents)` is
+the same call, returning a `CallOutcome` that says whether payment answered,
+refused the call before running it, faulted, or could not be reached. Which
+failures belong in the contract is then decided visibly at the call site rather
+than in a distant `catch`.
+
 Nor does an explicit error type make the implementation truthful by itself. A
 payment adapter can misclassify an outage as a decline. A programmer can use a
 wildcard too broadly or invent an `Unknown` variant that absorbs every future
@@ -383,7 +393,8 @@ The three chapters in this part have made one argument at three scales.
 At the component scale, a context and its declared dependencies preserve which
 parts of the system may interact. At the value scale, opaque and refined types
 preserve identity and validity after admission. At the operation scale,
-`Option`, `Result`, and named error sums preserve the ways a call may conclude.
+`Option`, `Result`, and named error sums preserve the ways an operation is
+expected to conclude.
 
 In each case, the conventional program can contain the same knowledge. It can
 place modules in careful directories, validate values at the edge, document

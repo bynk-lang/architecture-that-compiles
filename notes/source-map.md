@@ -119,6 +119,20 @@ for the author, not build inputs — this repository compiles without them.
     printed in the book. Filed as bynk-lang/bynk#5026.
   - From the reference only, not run: `bynk migrate sweep` and the floor,
     `replaces` on other storage kinds, agent renaming and removal.
+  - Gated since 8 December 2026 (#95): `snippets/chapter-05/declared` commits
+    its basket's `bynk.schema.lock`; `chapter-05/renamed` renames `note` to
+    `deliveryNote` against a copy of that lock and is refused with
+    `bynk.agent.non_additive_state_change` (the message the chapter prints);
+    `chapter-05/migrated` carries it with `migrate from 1` and commits the
+    version-2 lock its build writes. The emit gate holds the refused
+    project's lock to its parent's (`snippets/LOCK-PARENTS.tsv`). Checked at
+    0.909.1 and 0.915.0.
+  - Fixed after the pin: bynk-lang/bynk#5027 (v0.909.11) and #5026 (v0.909.8).
+    From a release that includes them, a step can repair a narrowed refinement
+    in the same field, so "fixed before the narrower rule ships, or carried by
+    a migration step into a new field" must be revised when the pin moves.
+    `seed Agent(key) raw` (v0.914.0) could then back the load-time claims
+    (`NewerSchema`, a step run on load) with a suite.
 - Agent keys, `store` fields, storage kinds, fresh-state initialisation,
   handler-atomic state commits, target-specific addressing, and rehydration
   validation were checked against the current agents-and-state guides,
@@ -146,8 +160,18 @@ for the author, not build inputs — this repository compiles without them.
   design records.
 - The successful and rejected programs are manuscript-specific sources under
   `snippets/chapter-06/`; none is imported from the online Book.
-- The declared project passes `bynk check`. Runtime checks confirm that failed
-  snapshot and step predicates preserve the last committed state. The rejected
+- Revised 8 December 2026: the payment reference moved into the
+  `Paid(ref: PaymentRef)` variant, following Bynk's "Keeping `Option` honest"
+  guidance (design notes, 7 December 2026) and the chapter's own rule that a
+  type is the better tool where it can carry the truth. The snapshot invariant
+  became `placed_has_lines`, which relates the status to the `lines` map and
+  which no field type can express; `removeLine` is the maintenance handler
+  that breaks it without a warning. A scratch `bynk test` suite at 0.909.1 and
+  0.915.0 confirmed `expect … violates paid_is_terminal` and
+  `… violates placed_has_lines`, and that the refused commit leaves the line.
+- The declared project passes `bynk check` with only
+  `bynk.transition.may_violate`. Runtime checks confirm that failed snapshot
+  and step predicates preserve the last committed state. The rejected
   project is retained deliberately to exercise
   `bynk.transition.no_step_reference` when a snapshot claim is misclassified as
   a transition.
@@ -416,6 +440,26 @@ for the author, not build inputs — this repository compiles without them.
   before it is initialised. This looks like a Bynk defect in system-tier test
   output, not a manuscript problem, so the chapter claims only the
   participants. Reported as bynk-lang/bynk#1817, with a minimal reproduction.
+- Revised 8 December 2026, checked at 0.909.1 and 0.915.0:
+  - The `Order` agent of `chapter-13/whole-system` and steps 1 to 4 moved to a
+    sum type (`Lifecycle`/`Stage`, see the system bible); `markPaid` returns a
+    `Result` and refuses an order that is not reserved; the reads return
+    `Option` and the routes use `let Some(…) <- … else { NotFound }`.
+  - Step 2's `rejected_holds_no_stock` invariant became the transition
+    `rejection_releases_stock`, with a `releaseStock` handler. A scratch
+    `bynk test` suite confirmed: `reject` on a reserved order is refused with
+    `InvariantViolation Order.rejection_releases_stock` and the order stays
+    `Reserved`; release then reject reaches `Rejected`; `markPaid` before
+    reservation is `Err(NotReserved)`; a paid order ignores `reject`;
+    `viewFor` answers `None` to another customer.
+  - Step 5: the deploy has refused a callee ahead of its live callers since
+    v0.346.8 (`bynk/src/deploy/plan/skew.rs`), so the one-directional finding
+    below is historical. The chapter's callee message follows the format in
+    the contract-skew guide; it was not re-run against a ledger, so it omits
+    the compatibility reasons a ledger holding contract structure would add,
+    and the prose describes that judgement rather than printing it. Hashes were
+    re-read from fresh builds: payments provides `888e75757af17f9e` at step 2
+    and `808bfde7a21640c2` at step 3.
 - Step 5 (contract skew) needs no new project; it compares the
   `step-2-compensation` and `step-3-absorbed` Workers builds at 0.313.0:
   - `bynk-contracts.json`: payments provides `charge` as `888e75757af17f9e` at

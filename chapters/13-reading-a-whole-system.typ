@@ -52,7 +52,7 @@ The first pass does not read handler bodies. It reads unit headers:
   source-lines(
     "../snippets/chapter-13/whole-system/src/commerce/orders.bynk",
     0,
-    22,
+    29,
   ),
   lang: "bynk",
 )
@@ -133,14 +133,15 @@ The second HTTP handler is more revealing:
   [The read authenticates a customer but does not use customer identity],
   source-lines(
     "../snippets/chapter-13/whole-system/src/commerce/orders.bynk",
-    106,
-    114,
+    113,
+    120,
   ),
   lang: "bynk",
 )
 
 Any authenticated `Customer` who knows an `OrderId` can read that order. The
-agent stores an owner, but this handler never retrieves or compares it.
+agent records an owner in every open order, but neither this handler nor the
+agent's `view` ever compares it with the caller.
 
 That may be the intended policy. It may be a security defect. The compiler
 cannot infer which because the missing fact is not syntactic; it is the
@@ -159,8 +160,8 @@ Only now do we read the main handler:
   [Order submission crosses two contexts and commits state between them],
   source-lines(
     "../snippets/chapter-13/whole-system/src/commerce/orders.bynk",
-    82,
-    106,
+    88,
+    112,
   ),
   lang: "bynk",
   whole: true,
@@ -179,7 +180,8 @@ The surface story is straightforward:
 2. Reserve stock.
 3. Mark the order as reserved.
 4. Charge the customer.
-5. Mark the order paid, or rejected if either dependency refuses.
+5. Mark the order paid, which the order accepts only once it is reserved, or
+   rejected if either dependency refuses.
 
 The architectural story is less comfortable. Each agent call is an independent
 state transaction. The call to `Order(id).begin` commits before inventory is
@@ -230,18 +232,40 @@ an order, a payment, or a later release. It cannot express "every reserved unit
 belongs to an order that will eventually be paid or compensated" because that
 claim spans agents and time.
 
-The `Order` agent is similarly precise and similarly local. It records an owner,
-status, reservation flag, and optional payment reference. Its snapshot
-invariants say that a paid order has both a reservation and a payment reference.
-Its transition says that paid is terminal.
+#lead-in[
+The `Order` agent is similarly precise and similarly local:
+]
 
-Notice what remains legal: a rejected order may have `reserved == true`. That
-is exactly the state produced by a declined payment. The compiler accepts it
-because the declarations accept it. The problem is not that the invariant
-engine failed. The model never claimed that rejected orders release stock.
+#code-listing(
+  [The order's lifecycle is one value, and paid is terminal],
+  source-lines(
+    "../snippets/chapter-13/whole-system/src/commerce/orders.bynk",
+    0,
+    1,
+  ) + "\n\n" + source-lines(
+    "../snippets/chapter-13/whole-system/src/commerce/orders.bynk",
+    30,
+    37,
+  ),
+  lang: "bynk",
+)
 
-This is a useful reading habit: do not ask only what an invariant forbids. Ask
-which suspicious states it still permits.
+Its state is a single `Lifecycle`, declared with the header's types. A draft
+has no owner; an open order carries its owner and its stage. A paid order
+carries its payment reference, so a paid order without one cannot be built,
+and `markPaid` accepts only a reserved order, so it cannot be paid without
+first holding stock. Those facts need no invariant: the types and the one
+handler that reaches `Paid` say them. The transition adds what the types
+cannot: once paid, an order stays paid.
+
+Notice what remains legal: a reserved order may move straight to `Rejected`.
+That is exactly the move a declined payment makes, and the stock it held is
+not mentioned anywhere on the way. The compiler accepts it because the
+declarations accept it. The problem is not that the transition engine failed.
+The model never claimed that rejecting an order releases its stock.
+
+This is a useful reading habit: do not ask only which states a type rules out
+or what a transition forbids. Ask which suspicious moves they still permit.
 
 == Trace effects through both layers <ix-13-trace-effects-through-both-layers>
 

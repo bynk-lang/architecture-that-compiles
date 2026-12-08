@@ -156,7 +156,7 @@ The project now reaches a different refusal:
 #compiler-message[
 [bynk.context.consumes_cycle] Error:
 `consumes` cycle detected:
-commerce.returns → commerce.inventory → commerce.returns
+commerce.inventory → commerce.returns → commerce.inventory
 
 Note: units must form an acyclic `consumes` graph; remove one of the
 `consumes` clauses or restructure

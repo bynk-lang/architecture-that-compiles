@@ -23,7 +23,9 @@
 #
 # A committed lock is evidence too: chapter 14 prints a diff of two of them. A
 # build, accepted or refused, must leave a committed lock as it is. A release
-# that rewrites one fails the gate until the locks are rebaselined.
+# that rewrites one fails the gate until the locks are rebaselined. A refused
+# `fail` project is not built, so a lock it commits must instead match the lock
+# its parent commits, as snippets/LOCK-PARENTS.tsv names it.
 #
 # Builds listed in snippets/EMIT-BASELINE are known to fail. They are reported
 # without failing the gate, and a listed build that starts to pass fails it with
@@ -38,6 +40,7 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SNIPPETS="$ROOT/snippets"
 MANIFEST="$SNIPPETS/EXPECTATIONS.tsv"
+LOCK_PARENTS="$SNIPPETS/LOCK-PARENTS.tsv"
 BASELINE="$SNIPPETS/EMIT-BASELINE"
 TARGETS=(bundle workers)
 
@@ -90,6 +93,19 @@ while IFS= read -r toml; do
   if [ "$kind" = fail ]; then
     printf '  skip  %-42s rejected fixture\n' "$rel"
     skipped=$((skipped + 1))
+    # A refused project is never built, so its committed lock is held to the
+    # lock its parent commits (snippets/LOCK-PARENTS.tsv), which the parent's
+    # own build is checked against below.
+    if git -C "$dir" ls-files --error-unmatch bynk.schema.lock >/dev/null 2>&1; then
+      parent="$(awk -F'\t' -v p="$rel" '$0 !~ /^[[:space:]]*(#|$)/ && $1 == p { print $2; exit }' "$LOCK_PARENTS")"
+      if [ -z "$parent" ]; then
+        printf '  FAIL  %-42s commits bynk.schema.lock but names no parent in snippets/LOCK-PARENTS.tsv\n' "$rel"
+        fail=$((fail + 1))
+      elif ! cmp -s "$dir/bynk.schema.lock" "$SNIPPETS/$parent/bynk.schema.lock"; then
+        printf '  FAIL  %-42s its bynk.schema.lock differs from %s'"'"'s; copy the parent'"'"'s lock\n' "$rel" "$parent"
+        fail=$((fail + 1))
+      fi
+    fi
     continue
   fi
   checked=$((checked + 1))

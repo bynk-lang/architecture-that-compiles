@@ -1,0 +1,10 @@
+commons commerce.values
+
+type Allocation = {
+	units: Quantity,
+}
+
+fn allocate(quantity: Quantity) -> Allocation {
+	// this operation begins after range validation
+	Allocation { units: quantity }
+}

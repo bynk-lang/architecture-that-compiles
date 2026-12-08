@@ -4,67 +4,93 @@ type OrderId = opaque String where NonEmpty
 
 type PaymentRef = opaque String
 
-type OrderStatus = enum { Draft, Placed, Paid }
+type Sku = String where NonEmpty
 
-type OrderError = enum { ExpectedDraft, ExpectedPlaced, AlreadyPaid }
+type Quantity = Int where Positive
+
+type OrderStatus =
+	| Draft
+	| Placed
+	| Paid(ref: PaymentRef)
+
+type OrderError = enum {
+	EmptyOrder,
+	ExpectedDraft,
+	ExpectedPlaced,
+	AlreadyPaid,
+}
 
 type OrderSnapshot = {
 	status: OrderStatus,
-	paymentRef: Option[PaymentRef],
+	lineCount: Int,
 }
 
 agent Order {
 	key id: OrderId
 
 	store status: Cell[OrderStatus] = Draft
-	store paymentRef: Cell[Option[PaymentRef]]
+	store lines: Map[Sku, Quantity]
 
-	invariant paid_has_payment_ref:
-		status == Paid implies paymentRef.isSome()
+	invariant placed_has_lines:
+		status is Draft || lines.size() > 0
 
 	transition paid_is_terminal:
-		old.status is Paid implies new.status is Paid
+		old.status is Paid(_) implies new.status is Paid(_)
+
+	on call addLine(sku: Sku, quantity: Quantity)
+		-> Effect[Result[(), OrderError]]
+	{
+		match status {
+			Draft => {
+				do lines.put(sku, quantity)
+				Ok(())
+			},
+			_ => Err(ExpectedDraft),
+		}
+	}
 
 	on call place() -> Effect[Result[(), OrderError]] {
+		let count <- lines.size()
 		match status {
+			Draft if count == 0 => Err(EmptyOrder),
 			Draft => {
 				status := Placed
 				Ok(())
 			},
 			Placed => Err(ExpectedDraft),
-			Paid => Err(AlreadyPaid),
+			Paid(_) => Err(AlreadyPaid),
 		}
 	}
 
 	on call pay(ref: PaymentRef) -> Effect[Result[(), OrderError]] {
 		match status {
 			Placed => {
-				status := Paid
-				paymentRef := Some(ref)
+				status := Paid(ref)
 				Ok(())
 			},
 			Draft => Err(ExpectedPlaced),
-			Paid => Err(AlreadyPaid),
+			Paid(_) => Err(AlreadyPaid),
 		}
 	}
 
 	on call reopenForReview() -> Effect[()] {
 		match status {
-			Paid => {
+			Paid(_) => {
 				status := Placed
 			},
 			_ => (),
 		}
 	}
 
-	on call forgetPaymentReference() -> Effect[()] {
-		paymentRef := None
+	on call removeLine(sku: Sku) -> Effect[()] {
+		lines.remove(sku)
 	}
 
 	on call snapshot() -> Effect[OrderSnapshot] {
+		let count <- lines.size()
 		OrderSnapshot {
 			status: status,
-			paymentRef: paymentRef,
+			lineCount: count,
 		}
 	}
 }
