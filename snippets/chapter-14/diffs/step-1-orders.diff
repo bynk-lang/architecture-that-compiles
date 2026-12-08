@@ -1,36 +1,32 @@
 --- a/src/commerce/orders.bynk
 +++ b/src/commerce/orders.bynk
-@@ -73,10 +73,13 @@
+@@ -77,10 +77,12 @@
  		}
  	}
  
--	on call view() -> Effect[OrderView] {
--		OrderView {
--			status: status,
--			reserved: reserved,
+-	on call view() -> Effect[Option[OrderView]] {
 +	on call viewFor(customer: CustomerId) -> Effect[Option[OrderView]] {
-+		match owner {
-+			Some(placedBy) if placedBy == customer => Some(OrderView {
-+				status: status,
-+				reserved: reserved,
+ 		match state {
+-			Open(_, stage) => Some(OrderView { stage: stage }),
+-			Draft => None,
++			Open(owner, stage) if owner == customer => Some(OrderView {
++				stage: stage,
 +			}),
 +			_ => None,
  		}
  	}
  }
-@@ -107,9 +110,12 @@
+@@ -113,9 +115,11 @@
  
  	on GET("/orders/:id") (id: OrderId)
  		-> Effect[HttpResult[OrderView]]
 -		by Customer
 +		by customer: Customer
  	{
--		let order <- Order(id).view()
--		Ok(order)
-+		let order <- Order(id).viewFor(customer.identity)
-+		match order {
-+			Some(view) => Ok(view),
-+			None => NotFound,
+-		let Some(order) <- Order(id).view() else { NotFound }
++		let Some(order) <- Order(id).viewFor(customer.identity) else {
++			NotFound
 +		}
+ 		Ok(order)
  	}
  }

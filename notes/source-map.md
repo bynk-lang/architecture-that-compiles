@@ -440,6 +440,24 @@ for the author, not build inputs — this repository compiles without them.
   before it is initialised. This looks like a Bynk defect in system-tier test
   output, not a manuscript problem, so the chapter claims only the
   participants. Reported as bynk-lang/bynk#1817, with a minimal reproduction.
+- Revised 8 December 2026, checked at 0.909.1 and 0.915.0:
+  - The `Order` agent of `chapter-13/whole-system` and steps 1 to 4 moved to a
+    sum type (`Lifecycle`/`Stage`, see the system bible); `markPaid` returns a
+    `Result` and refuses an order that is not reserved; the reads return
+    `Option` and the routes use `let Some(…) <- … else { NotFound }`.
+  - Step 2's `rejected_holds_no_stock` invariant became the transition
+    `rejection_releases_stock`, with a `releaseStock` handler. A scratch
+    `bynk test` suite confirmed: `reject` on a reserved order is refused with
+    `InvariantViolation Order.rejection_releases_stock` and the order stays
+    `Reserved`; release then reject reaches `Rejected`; `markPaid` before
+    reservation is `Err(NotReserved)`; a paid order ignores `reject`;
+    `viewFor` answers `None` to another customer.
+  - Step 5: the deploy has refused a callee ahead of its live callers since
+    v0.346.8 (`bynk/src/deploy/plan/skew.rs`), so the one-directional finding
+    below is historical. The chapter's callee message follows the format in
+    the contract-skew guide; it was not re-run against a ledger. Hashes were
+    re-read from fresh builds: payments provides `888e75757af17f9e` at step 2
+    and `808bfde7a21640c2` at step 3.
 - Step 5 (contract skew) needs no new project; it compares the
   `step-2-compensation` and `step-3-absorbed` Workers builds at 0.313.0:
   - `bynk-contracts.json`: payments provides `charge` as `888e75757af17f9e` at
