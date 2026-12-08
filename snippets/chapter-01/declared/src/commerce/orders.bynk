@@ -13,7 +13,7 @@ service place {
 		let decision <- Payment.authorise(cents)
 		match decision {
 			Ok(_) => Ok(id),
-			Err(_) => Err(PaymentDeclined),
+			Err(Declined) => Err(PaymentDeclined),
 		}
 	}
 }

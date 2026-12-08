@@ -53,14 +53,14 @@ table named the first. Together the answers form a ledger:
         text(weight: "semibold")[Bynk holds it in…],
       ),
       [Boundaries (ch. 1)], [an import rule stays configured and enabled], [a context's `consumes` clauses],
-      [Identity (ch. 2)], [nobody writes `as OrderId`], [an opaque type, minted only by its commons],
+      [Identity (ch. 2)], [nobody writes `as OrderId`], [an opaque type, minted only by the unit that defines it],
       [Failure (ch. 3)], [nobody throws beside the `Result`, and every `switch` remembers its `never` check], [closed sums and exhaustive `match`],
       [Effects (ch. 4)], [nobody imports the global client the injected one replaced], [a handler's `given` clause],
       [State (ch. 5)], [every write goes through the repository], [an agent's handlers, the only route to its fields],
       [Transitions (ch. 6)], [every change goes through the reducer], [invariants and transitions checked at commit],
       [Callers (ch. 7)], [every route is registered inside the protected group], [a required `by` clause on every HTTP handler],
       [Protocols (ch. 8)], [each adapter keeps to its own contract], [a handler form and return type per protocol],
-      [Tests (ch. 9)], [mocks are kept to seams production really has], [stubs that only name declared capabilities],
+      [Tests (ch. 9)], [mocks are kept to seams production really has], [stubs that only name declared seams],
     )
   ],
   caption: [The same nine guarantees, and the different things that keep them true.],
@@ -85,8 +85,8 @@ described.
 A language makes the same facts the definition of a valid program. `consumes`,
 `given`, an agent key, and a `by` clause are not checks layered over the
 program; they are the program. Nor is there a setting that relaxes them: a Bynk
-project's manifest configures its paths, its formatting, and its editor, and
-nothing else.
+project's manifest configures builds, deployment, formatting, and tooling, and
+none of its keys loosens a `consumes`, a `given`, an owner, or a `by`.
 
 == Bynk's own escape hatches <ix-11-bynks-own-escape-hatches>
 
@@ -98,7 +98,7 @@ match from distinguishing variants that do not exist yet. Each is as searchable
 as an `as` cast or an `eslint-disable` comment; a text search finds both kinds.
 
 The difference is where an escape hatch can appear, and who owns it.
-`.unsafe` compiles only inside the commons that defines the opaque type;
+`.unsafe` compiles only inside the unit that defines the opaque type;
 anywhere else the compiler refuses it, and a refined type has no `.unsafe` at
 all. An adapter is a declared unit that names its TypeScript binding file, and a
 context reaches it only through a `consumes` clause, so that TypeScript sits

@@ -12,7 +12,7 @@ service place {
 		let decision <- commerce.payment.authorise(cents)
 		match decision {
 			Ok(_) => Ok(id),
-			Err(_) => Err(PaymentDeclined),
+			Err(Declined) => Err(PaymentDeclined),
 		}
 	}
 }

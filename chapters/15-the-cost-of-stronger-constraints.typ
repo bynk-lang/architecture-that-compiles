@@ -273,18 +273,24 @@ The way in is narrower than it first appears. Between Bynk contexts, a service
 call travels on an internal path that carries the caller's compiled contract
 fingerprint, and the callee refuses any call without the right one. A
 hand-written TypeScript caller has no fingerprint, so its call is refused
-before the body is read. Existing code therefore reaches a Bynk context through
-the same doors the outside world uses: an HTTP route, with its actor contract
-and admission checks, or a queue the context consumes, where a malformed
-message is never handled: it is logged, then dead-lettered if the consumer
-names a dead-letter queue and dropped if not.
+before the body is read. Existing code reaches a Bynk context through the same
+doors the outside world uses, an HTTP route with its actor contract and
+admission checks, or a queue the context consumes, where a malformed message is
+never handled: it is logged, then dead-lettered if the consumer names a
+dead-letter queue and dropped if not. There is one narrower door of its own.
+A context can declare an existing Worker as a `Foreign` actor and admit it on
+named services. The build then writes a typed TypeScript client for that
+Worker, with the contract fingerprints compiled in, and the deploy pins what it
+was generated against. The caller is still hand-written TypeScript; only its
+client is generated.
 
 That has a consequence worth stating plainly. The guarantees this book has
 described hold inside the Bynk part of the system. The checked `consumes`
-graph, contract fingerprints between Workers, and system tests that stand up
-every participant all stop at its edge. At the boundary with the existing
-service, the contract is as strong as an HTTP or message schema, which is to
-say as strong as the discipline on the TypeScript side. Bynk still admits what
+graph and system tests that stand up every participant stop at its edge, and
+contract fingerprints reach only as far as a generated client that the other
+team keeps current. At the boundary with the existing service, the contract is
+as strong as an HTTP or message schema, or that client, which is to say as
+strong as the discipline on the TypeScript side. Bynk still admits what
 crosses that boundary into its own types. It cannot make the caller send it.
 
 The other direction is better served. When Bynk code needs the existing system,
@@ -337,8 +343,9 @@ it, and enforced a third only after the team gave up an earlier shortcut. In
 every case the decision landed where the next change would have to confront
 it. The price was longer handlers, edits that crossed contexts, and more files
 per requirement than the TypeScript equivalent. Shipping one of those changes
-alone added a caveat: contract skew between Workers is always loud, but the
-deploy command stops it before production only from the caller's side.
+alone added a caveat: the deploy refuses a breaking contract skew between
+Workers from either side, but resolving one still means deploying them
+together, and that is an ordering rather than an atomic switch.
 Reshaping an event added another: the committed schema record refused a
 breaking change, but its authority lasts only as long as the lock file's
 history is kept.

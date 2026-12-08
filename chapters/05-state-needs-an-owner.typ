@@ -234,7 +234,9 @@ so a fresh key cannot be initialised
 There are two honest repairs. If revision 1 is a meaningful initial state, the
 field can declare `= 1`. If the value genuinely does not exist until a later
 operation, its type can be `Option[Revision]`, whose initial `None` makes that
-absence visible to every reader.
+absence visible to every reader. If the absence really marks a stage in the
+basket's life, a sum type naming the stages says more still, as Chapter 6
+shows.
 
 Inventing `-1`, an empty identifier, or another sentinel would restore a
 machine-level starting value while damaging the domain model. Zeroability is
@@ -302,10 +304,28 @@ holds the stored shape of each agent and a version number for it, and each
 stored record carries the version that wrote it. When the shape changes, the
 build compares the two. An added field is accepted and advances the version. A
 removed or retyped field is refused until the source says what becomes of the
-data already written, in a migration step that reads the old fields and assigns
-the current ones. Each instance runs the step when it is next loaded. A renamed
-`Cell` field can instead name the one it replaces. The record also guards the
-other direction: an older build refuses state written under a later version of
+data already written.
+
+#lead-in[
+Rename the basket's `note` to `deliveryNote`, a change that looks cosmetic in
+the source, and the check refuses it against the committed lock:
+]
+
+#compiler-message[
+[bynk.agent.non_additive_state_change] Error:
+agent `Basket`'s stored state changed in a way deployed data cannot be
+read through — field(s) removed: note
+
+Note: `note` was removed and `deliveryNote` added with the same stored
+shape: if this is a rename, deployed `note` values are not carried over to
+`deliveryNote` — they would read as `deliveryNote`'s zero
+]
+
+The repair is to say what the data becomes, in a migration step that reads the
+old fields and assigns the current ones: here,
+`migrate from 1 (old: BasketV1) { deliveryNote := old.note }`. Each instance
+runs the step when it is next loaded. A renamed field, of any storage kind, can
+instead name the one it replaces. The record also guards the other direction: an older build refuses state written under a later version of
 the shape, so once such a write has happened, the way out of a bad deployment is
 forward.
 
@@ -313,8 +333,10 @@ This is a check on shape more than on meaning. A tightened refinement draws only
 a warning, because the build cannot see which stored values will fail it. The
 data has to be fixed before the narrower rule ships, or carried by a migration
 step into a new field. The protection is also only as good as the lock. Delete
-it, and the next build takes whatever the source says as the starting point: a
-renamed field then reads as new, while the old value sits unread. And what a
+it, and the next build takes whatever the source says as a fresh baseline at
+version one: a renamed field then reads as new, while the old value sits unread,
+and an instance whose stored record carries a later version can no longer be
+loaded at all. And what a
 migration step computes is the team's decision, which the compiler cannot check
 for sense. State ownership tells us where the problem lives; it does not make
 long-lived data effortless.

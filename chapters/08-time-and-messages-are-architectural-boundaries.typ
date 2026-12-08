@@ -80,7 +80,7 @@ The HTTP and queue handlers make different translations:
   source-lines(
     "../snippets/chapter-08/declared/src/commerce/notifications.bynk",
     23,
-    57,
+    61,
   ),
   lang: "bynk",
 )
@@ -111,7 +111,9 @@ effect may need to remember that identity, if duplicates are unacceptable.#footn
   Pat Helland's “Idempotence Is Not a Medical Condition” explains why
   at-least-once delivery makes this unavoidable.
 ]
-Dead-letter policy also remains queue configuration outside this handler.
+Dead-letter policy belongs to the service, not to the handler: the `delivery`
+section names the queue that receives a message once its retries are spent.
+Without one, Bynk warns that such a message would be deleted.
 
 == Scheduled time is not the current time <ix-08-scheduled-time-is-not-the-current-time>
 
@@ -123,31 +125,35 @@ A schedule has neither a request caller nor a message to acknowledge:
   [A scheduled run receives its intended instant and reports a logged result],
   source-lines(
     "../snippets/chapter-08/declared/src/commerce/notifications.bynk",
-    57,
+    61,
     74,
   ),
   lang: "bynk",
 )
 
-The expression `0 8 * * *` declares one daily run at hour eight. Its `at`
-parameter is the scheduled fire time in Unix epoch milliseconds. It is not a
-call to a clock made after the handler starts. If a run begins late, the
+The expression `0 8 * * *` declares one daily run at 08:00 UTC. Its `at`
+parameter is an `Instant`: the time the run was scheduled to fire, supplied by
+the platform. It is not a call to a clock made after the handler starts. If a run begins late, the
 scheduled instant still identifies the time bucket it was meant to process.
 
 That distinction matters for daily summaries, reconciliation windows, and
 idempotency keys. “Process the 08:00 run” is a stable instruction. “Process
 whatever day `now` happens to report after startup delay” is not.
 
-The return type is `Result[(), String]`. `Ok(())` completes silently.
-`Err(...)` is logged and the run completes. Cron has no retry channel: a failure
+The return type is `Result[(), SendError]`, so the handler hands the mailer's
+own answer back. `Ok(())` completes silently. `Err(...)` marks the run failed
+and writes one log record naming the schedule, the service, and the error's
+type and variant; the run then completes. Cron has no retry channel: a failure
 does not secretly turn this invocation into another one. The next scheduled
 fire is a new event, and catch-up or retry behaviour must be designed
 explicitly.
 
-The example includes `at` in the digest subject only to keep the relationship
-visible. A production system would usually turn it into a domain time or
-period type before using it. An epoch integer is precise transport information,
-not yet a rich model of business time.
+The example puts the scheduled date in the digest subject to keep that
+relationship visible: `at.toIso()` is RFC 3339 text in UTC, and its first ten
+characters name the day the run belongs to. A production system would usually
+turn the instant into a domain period, such as a reporting day, before using
+it. An `Instant` is a precise point in time, not yet a rich model of business
+time.
 
 == The verdict a queue insists on <ix-08-the-verdict-a-queue-insists-on>
 

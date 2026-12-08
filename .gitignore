@@ -11,6 +11,11 @@ snippets/**/bynk.schema.lock
 # each records what that project's build is checked against, and one diff is
 # printed.
 !snippets/chapter-14/step-6-*/bynk.schema.lock
+# Chapter 5's stored-state claims rest on its basket's lock: the declared
+# project's records the shape the other two are checked against.
+!snippets/chapter-05/declared/bynk.schema.lock
+!snippets/chapter-05/renamed/bynk.schema.lock
+!snippets/chapter-05/migrated/bynk.schema.lock
 
 # Editor / OS
 .DS_Store

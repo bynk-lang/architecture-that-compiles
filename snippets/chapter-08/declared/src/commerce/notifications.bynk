@@ -42,6 +42,10 @@ service api from http {
 }
 
 service outbox from queue("outbound-email") {
+	delivery {
+		deadLetter: "outbound-email-dlq",
+	}
+
 	on message(message: EmailJob)
 		-> Effect[QueueResult]
 		by Producer
@@ -58,18 +62,14 @@ service outbox from queue("outbound-email") {
 
 service digest from cron {
 	on schedule("0 8 * * *") (at: Instant)
-		-> Effect[Result[(), String]]
+		-> Effect[Result[(), SendError]]
 		given Mailer
 	{
 		let job = EmailJob {
 			to: "ops@example.com",
-			subject: "Daily digest",
+			subject: "Daily digest for \(at.toIso().slice(0, 10))",
 		}
-		let outcome <- Mailer.send(job)
-		match outcome {
-			Ok(_) => Ok(()),
-			Err(_) => Err("daily digest was not sent"),
-		}
+		Mailer.send(job)
 	}
 }
 

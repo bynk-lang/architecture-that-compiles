@@ -109,6 +109,13 @@ One active basket per customer. Store: `lines: Map[Sku, Quantity]`,
 authenticated caller" land exactly, and removes a redundant identifier.
 
 ### `Order` — key `OrderId` (ch 6 lifecycle; assembled in ch 12)
+
+> **Superseded for ch 6 (8 December 2026).** Ch 6's `Order` now carries the
+> payment reference in `Paid(ref: PaymentRef)`, holds `lines: Map[Sku, Quantity]`,
+> and declares `placed_has_lines` and `paid_is_terminal`. The Chapter 13 system
+> below still has the older shape, so it no longer reads as ch 6's agent grown;
+> moving it to a sum type is an open decision (see the review on PR for this
+> date).
 Canonical full shape (ch 6 presents the invariant/transition subset; ch 12 reads
 the whole):
 - `status: Cell[OrderStatus]` — sum `Draft | Placed | Paid | Rejected`, start `Draft`

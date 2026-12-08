@@ -313,7 +313,7 @@ A failure surfaces like this:
       ),
       [An invariant or transition refuses a commit], [A bare 500], [`InvariantViolation` with the agent and invariant names, never the key],
       [A queue handler retries or throws, or a payload cannot be decoded], [Redelivery, but none for an undecodable payload], [The queue's name and the reason],
-      [A cron handler returns `Err`], [Nothing; no one is waiting], [The schedule and the error],
+      [A cron handler returns `Err`], [Nothing; no one is waiting], [The schedule, the service, and the error's type and variant, never its payload],
       [An event subscriber faults], [Nothing; the event is retried, then dead-lettered], [The event, the subscriber, and the attempt],
       [An adapter or host exception in an HTTP or `on call` handler], [A bare 500], [The context, the route, and the exception],
       [A caller compiled against an old contract], [A bare 500 from the calling route], [`ContractMismatch` on both sides, with both fingerprints],
@@ -380,7 +380,9 @@ import or property, so a test can come to depend on a collaborator production
 never wires, and nothing marks the difference.
 
 Bynk's contribution is to connect these choices to constructs the program
-already uses. A stub targets a capability. Participants come from `consumes`.
+already uses. A stub targets a declared seam: a capability, a service the
+context consumes, or the failure of an agent operation, never an arbitrary
+function. Participants come from `consumes`.
 Agent state remains real and fresh at every tier. Histories call real handlers.
 Test-only constructs never reach a deployed Worker. The language narrows the
 routes by which a convenient test can become a second program.

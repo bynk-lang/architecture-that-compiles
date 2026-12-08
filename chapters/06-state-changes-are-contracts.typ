@@ -14,17 +14,19 @@ They do not tell us whether the change makes sense.
 
 An order can own a `status` whose type contains `Draft`, `Placed`, and `Paid`.
 Every one of those values is valid. Assigning `Placed` to an order that is
-already `Paid` therefore passes an ordinary type check. So does clearing the
-payment reference while leaving the status as `Paid`. Each field still contains
+already `Paid` therefore passes an ordinary type check. So does removing the
+last line from an order that has already been placed. Each field still contains
 a member of its declared type; the contradiction exists between fields or
 between moments.
 
 This is the difficulty of stateful rules. Some facts concern one value. A
-quantity must be positive. Some concern one snapshot. A paid order must have a
-payment reference. Others concern a change over time. Once paid, an order must
+quantity must be positive. Some concern one snapshot. A placed order must
+contain at least one line. Others concern a change over time. Once paid, an order must
 not become unpaid.
 
-The first kind fits a type. The second and third need contracts over state.
+The first kind fits a type. Some of the second kind fit a type too, once the
+type is shaped to carry them. What remains of the second, and all of the third,
+needs contracts over state.
 
 == A state type is not a state machine <ix-06-a-state-type-is-not-a-state-machine>
 
@@ -58,7 +60,8 @@ The union can make the invalid snapshot unrepresentable.#footnote[
   class invariants in design by contract.
 ]
 
-It still does not remember the previous snapshot. `Paid` and `Placed` can each
+The Bynk order below takes that step for its payment reference. A union
+still does not remember the previous snapshot. `Paid` and `Placed` can each
 be valid values while the move from the first to the second is forbidden. That
 rule lives in the operations, a reducer, a state-machine library, a database
 constraint with history, or a convention around who may construct the next
@@ -83,15 +86,17 @@ The Bynk order begins by naming its finite vocabulary:
   source-lines(
     "../snippets/chapter-06/declared/src/commerce/orders.bynk",
     0,
-    14,
+    26,
   ),
   lang: "bynk",
 )
 
 #lead-in[
 `OrderStatus` is a sum. It says that the current lifecycle state is exactly one
-of `Draft`, `Placed`, or `Paid`. The agent gives that sum an explicit initial
-value and places two contracts beside its stored fields:
+of `Draft`, `Placed`, or `Paid`, and only the `Paid` variant carries a payment
+reference. A paid order without one cannot be constructed, so no contract is
+needed to forbid it. The agent gives the sum an explicit initial value, keeps
+the order's lines in a map, and places two contracts beside its stored fields:
 ]
 
 #code-listing(
@@ -102,28 +107,30 @@ value and places two contracts beside its stored fields:
     1,
   ) + "\n\n" + source-lines(
     "../snippets/chapter-06/declared/src/commerce/orders.bynk",
-    15,
-    26,
+    27,
+    38,
   ),
   lang: "bynk",
 )
 
 The starting state is `Draft`, so a fresh order has a real lifecycle state
-rather than an invented null. `paymentRef` starts as `None`, which is honest for
-an order that has not been paid.
+rather than an invented null. There is no separate payment field waiting as
+`None` for the day the order is paid: the reference arrives with the `Paid`
+state that needs it.
 
 The two predicates answer different questions.
 
-`paid_has_payment_ref` is an `invariant`. It looks at one proposed committed
-state. If the status is `Paid`, the payment reference must be present. In
-logical terms, `implies` means that the right side is required whenever the
-left side is true. For a draft or placed order the predicate says nothing about
-the reference.
+`placed_has_lines` is an `invariant`. It looks at one proposed committed state.
+Unless the order is still a draft, its map of lines must not be empty. That is a
+relationship between two stored fields, a `Cell` and a collection, and no
+choice of type for either field expresses it on its own.
 
 `paid_is_terminal` is a `transition`. It sees `old`, the last committed state,
 and `new`, the state about to be committed. If the old status was `Paid`, the
-new status must also be `Paid`. The predicate constrains the step, not either
-snapshot in isolation.
+new status must also be `Paid`. In logical terms, `implies` means that the right
+side is required whenever the left side is true; for an order that was not
+paid, the predicate says nothing. It constrains the step, not either snapshot in
+isolation.
 
 Both predicates are pure, local to the agent, and boolean. They cannot consult
 a capability or another agent. A contract that changed while being checked, or
@@ -141,15 +148,15 @@ decide what each request means in every current state:
   [Exhaustive handlers accept or reject the expected business requests],
   source-lines(
     "../snippets/chapter-06/declared/src/commerce/orders.bynk",
-    27,
-    49,
+    39,
+    74,
   ),
   lang: "bynk",
 )
 
-`place` accepts only a draft. `pay` accepts only a placed order and updates the
-status and payment reference together. Every other case returns an
-`OrderError`.
+`addLine` accepts only a draft. `place` accepts only a draft that has lines.
+`pay` accepts only a placed order, and moves it to `Paid` with its reference in
+one assignment. Every other case returns an `OrderError`.
 
 These rejections are part of normal operation. A repeated payment request is
 not evidence that the program has broken its own rules; `AlreadyPaid` is an
@@ -179,21 +186,22 @@ assignments are well typed. For one of them it adds a warning:
   [Each maintenance operation breaks a different state contract],
   source-lines(
     "../snippets/chapter-06/declared/src/commerce/orders.bynk",
-    50,
-    62,
+    75,
+    87,
   ),
   lang: "bynk",
 )
 
 Suppose a placed order is paid successfully. `reopenForReview` then proposes a
-state with status `Placed` and the existing payment reference. The snapshot is
-internally consistent: the `paid_has_payment_ref` implication does not apply
-when the new status is `Placed`. The step is illegal because the old status was
-`Paid`. `paid_is_terminal` catches what the snapshot invariant cannot.
+state with status `Placed` and the order's existing lines. The snapshot is
+internally consistent: a placed order with lines satisfies `placed_has_lines`.
+The step is illegal because the old status was `Paid`. `paid_is_terminal`
+catches what the snapshot invariant cannot.
 
-`forgetPaymentReference` does the opposite. It leaves the order `Paid`, so the
-terminal-state transition is satisfied. The proposed snapshot has no payment
-reference, so `paid_has_payment_ref` fails.
+`removeLine` does the opposite. It leaves the status alone, so the
+terminal-state transition is satisfied. But removing the only line of a placed
+order proposes a snapshot in which a placed order has no lines, so
+`placed_has_lines` fails.
 
 #lead-in[
 At runtime the two attempts report the contract that refused the commit:
@@ -201,11 +209,11 @@ At runtime the two attempts report the contract that refused the commit:
 
 #compiler-message[
 InvariantViolation: Order.paid_is_terminal \
-InvariantViolation: Order.paid_has_payment_ref
+InvariantViolation: Order.placed_has_lines
 ]
 
-Neither offending state is persisted. The previously paid order remains paid
-with its payment reference intact.
+Neither offending state is persisted. The paid order remains paid with its
+payment reference intact, and the placed order keeps its line.
 
 The two handlers do not get the same treatment before they run. For
 `reopenForReview` the compiler warns at the assignment:
@@ -222,9 +230,17 @@ It is a warning, and the note beneath it says as much: at run time the call
 still faults with `InvariantViolation`, and the commit-time check is unchanged.
 The compiler found this one because the break is visible in the source: a
 transition with a literal `Paid` on the old side, and an assignment that leaves
-`Paid` for another status. `forgetPaymentReference` draws no warning. Whether
-clearing a reference breaks `paid_has_payment_ref` depends on the status at the
-moment of the commit, and the compiler does not reason about that.
+`Paid` for another status. `removeLine` draws no warning. Whether removing a
+line breaks `placed_has_lines` depends on the status and on how many lines
+remain at the moment of the commit, and the compiler does not reason about
+that.
+
+A third kind of mistake has no handler here because it cannot be written. A
+privacy cleanup that cleared the payment reference of a paid order would need
+a reference to clear without leaving `Paid`, and this `OrderStatus` has none:
+leaving `Paid` is the step the transition refuses. Putting the reference inside
+the state that needs it removed that class of later mistake, and the contract
+that would otherwise have had to guard against it.
 
 These examples are intentionally obvious. Real violations tend to arrive
 through less conspicuous changes: a privacy cleanup that clears too much, a
@@ -239,11 +255,12 @@ declared promises.
 Invariants and transitions are checked against the state a handler proposes to
 commit, not after each assignment.
 
-That timing allows `pay` to set `status := Paid` and then
-`paymentRef := Some(ref)`. Between those lines, its working state would fail
-`paid_has_payment_ref`. No other handler can observe that intermediate value,
-and it is never offered as a committed snapshot. When the handler returns, the
-complete proposed state satisfies the invariant and is written atomically.
+That timing allows a handler to replace the lines of a placed order by removing
+the old line and then adding its replacement. Between those writes, its working
+state would fail `placed_has_lines`. No other handler can observe that
+intermediate value, and it is never offered as a committed snapshot. When the
+handler returns, the complete proposed state satisfies the invariant and is
+written atomically.
 
 If a predicate fails, the state write is abandoned before persistence. As in
 Chapter 5, that does not rewind unrelated effects the handler has already
