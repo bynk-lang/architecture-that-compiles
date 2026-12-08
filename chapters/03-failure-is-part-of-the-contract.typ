@@ -374,9 +374,9 @@ added to every error sum. Judgement is still required at that boundary.
 A call across a context boundary sits between the two. A plain call keeps
 transport failure on the fault side: if payment refuses the call, faults, or
 cannot be reached, the ordering handler faults with it. When the caller does
-have a meaningful continuation, such as releasing stock it has already
-reserved, it can ask for that failure as a value. `Payment.authorise.outcome(cents)`
-is the same call, returning a `CallOutcome` that says whether payment answered,
+have a meaningful continuation, such as releasing stock it has already reserved,
+it can ask for that failure as a value. `Payment.authorise.outcome(cents)` is
+the same call, returning a `CallOutcome` that says whether payment answered,
 refused the call before running it, faulted, or could not be reached. Which
 failures belong in the contract is then decided visibly at the call site rather
 than in a distant `catch`.

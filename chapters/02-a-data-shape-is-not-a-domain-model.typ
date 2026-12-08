@@ -337,10 +337,10 @@ erase.
 
 == Opacity is authority, not decoration <ix-02-opacity-is-authority-not-decoration>
 
-Opaque identifiers introduce a related boundary. Outside their defining
-commons, code cannot inspect the raw string or mint an identifier by using the
-base representation directly. It must use the API the owner provides, or receive
-the identifier from a boundary that decodes it against the declared predicate. That
+Opaque identifiers introduce a related boundary. Outside their defining commons,
+code cannot inspect the raw string or mint an identifier by using the base
+representation directly. It must use the API the owner provides, or receive the
+identifier from a boundary that decodes it against the declared predicate. That
 makes construction policy part of the type's design rather than a suggestion
 attached to a factory function.
 

@@ -25,11 +25,11 @@ one.
 ]
 
 This chapter works through six requirements: four changes to the source of the
-Chapter 13 system, one deploy of it made the way independent teams ship, and
-one change, back in Chapter 8's system, to the shape of the event it introduced. Each change is a separate compiled
-project, and each diff below is generated from two of them. The question for
-every change is the same: what did the compiler require, what did it merely
-allow, and where did the decision end up?
+Chapter 13 system, one deploy of it made the way independent teams ship, and one
+change, back in Chapter 8's system, to the shape of the event it introduced.
+Each change is a separate compiled project, and each diff below is generated
+from two of them. The question for every change is the same: what did the
+compiler require, what did it merely allow, and where did the decision end up?
 
 #lead-in[
 The requirements are ordinary ones:
@@ -273,8 +273,8 @@ The handler that uses the new edge has paid for every change in this chapter:
   [Every decision in this chapter is visible in the handler, and so is their weight],
   source-lines(
     "../snippets/chapter-14/step-4-fraud-context/src/commerce/orders.bynk",
-    92,
-    130,
+    103,
+    144,
   ),
   lang: "bynk",
   whole: true,
@@ -367,14 +367,16 @@ Deploying this would ship a callee that rejects its live callers
 Deploy the whole project (`bynk deploy`) so both sides move together.
 ]
 
-The refusal also judges the change. A fingerprint says only that two contracts
-differ; the deploy compares their structure by the wire format's own rules and
-labels each difference compatible or breaking. Here it is breaking: the callee
-can send a variant, `Fraudulent`, which the caller does not handle. The orders source absorbed `Fraudulent` through its
-wildcard, but that is a fact about the source the team has not yet deployed.
-The orders Worker that is live was built against a payments error with no
-such variant, and its decoder would reject one. Adding a variant to a response
-is a breaking change, whatever the newer caller's source would make of it.
+A fingerprint says only that two contracts differ. When the ledger also holds
+the structure of each contract, the deploy goes further: it compares the two
+by the wire format's own rules and judges each difference compatible or
+breaking. By those rules this one is breaking: the callee can send a variant,
+`Fraudulent`, which the caller does not handle. The orders source absorbed
+`Fraudulent` through its plain `else`, but that is a fact about the source the
+team has not yet deployed. The orders Worker that is live was built against a
+payments error with no such variant, and its decoder would reject one. Adding
+a variant to a response is a breaking change, whatever the newer caller's
+source would make of it.
 
 #lead-in[
 The other direction is guarded in the same way. Deploying an orders build
@@ -423,7 +425,7 @@ side, a `ContractMismatch` is thrown, not returned as an `Err`. In the orders
 handler it surfaces at the charge call, after inventory has committed the hold
 and the order has been marked reserved. The compensation branch never runs,
 because the handler never receives a payment result to branch on. Each failed
-request leaves one more order placed, reserved, and holding stock. Chapter 13
+request leaves one more order `Reserved`, holding its stock. Chapter 13
 warned about exactly this: a failure below the declared `Result` skips the
 rejection path. Here is a way to produce one. A handler that must compensate
 even then can ask for the call's failure as a value, with
@@ -550,14 +552,14 @@ Six changes, laid side by side:
 
 That table is the honest result. Of the four source changes, the compiler
 required only one. It began enforcing a second only after the team wrote the
-rule down, and it enforced a third only after the team gave up a shortcut it
-had taken earlier. The fifth change was a deployment, and there the toolchain refused a
-breaking skew before it shipped and kept a loud runtime refusal behind it,
-though only a whole-project deploy, with its brief ordering window, resolved it. The sixth
-reshaped an event, and there the committed registry held the line: the build
-versioned the additive change by itself, and the checker refused the breaking
-one until it took a new name. Most of the work was judgement, and the language did not
-supply it.
+rule down, and it enforced a third only after the team gave up a shortcut it had
+taken earlier. The fifth change was a deployment, and there the toolchain
+refused a breaking skew before it shipped and kept a loud runtime refusal behind
+it, though only a whole-project deploy, with its brief ordering window, resolved
+it. The sixth reshaped an event, and there the committed registry held the line:
+the build versioned the additive change by itself, and the checker refused the
+breaking one until it took a new name. Most of the work was judgement, and the
+language did not supply it.
 
 What the language did in the source changes was keep the decision from becoming
 convention again. The ownership check removed the read that bypassed it. The

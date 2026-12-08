@@ -21,8 +21,8 @@ between moments.
 
 This is the difficulty of stateful rules. Some facts concern one value. A
 quantity must be positive. Some concern one snapshot. A placed order must
-contain at least one line. Others concern a change over time. Once paid, an order must
-not become unpaid.
+contain at least one line. Others concern a change over time. Once paid, an
+order must not become unpaid.
 
 The first kind fits a type. Some of the second kind fit a type too, once the
 type is shaped to carry them. What remains of the second, and all of the third,
@@ -243,7 +243,7 @@ the state that needs it removed that class of later mistake, and the contract
 that would otherwise have had to guard against it.
 
 These examples are intentionally obvious. Real violations tend to arrive
-through less conspicuous changes: a privacy cleanup that clears too much, a
+through less conspicuous changes: a cleanup that removes too much, a
 recovery path that restores an old status, a second handler that updates only
 one of two related fields, or a new variant whose meaning was not incorporated
 into an existing rule. The value of the contract is that the later author does

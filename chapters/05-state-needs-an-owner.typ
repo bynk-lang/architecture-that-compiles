@@ -322,12 +322,12 @@ shape: if this is a rename, deployed `note` values are not carried over to
 ]
 
 The repair is to say what the data becomes, in a migration step that reads the
-old fields and assigns the current ones: here,
-`migrate from 1 (old: BasketV1) { deliveryNote := old.note }`. Each instance
-runs the step when it is next loaded. A renamed field, of any storage kind, can
-instead name the one it replaces. The record also guards the other direction: an older build refuses state written under a later version of
-the shape, so once such a write has happened, the way out of a bad deployment is
-forward.
+old fields and assigns the current ones: here, `migrate from 1 (old: BasketV1) {
+deliveryNote := old.note }`. Each instance runs the step when it is next loaded.
+A renamed field, of any storage kind, can instead name the one it replaces. The
+record also guards the other direction: an older build refuses state written
+under a later version of the shape, so once such a write has happened, the way
+out of a bad deployment is forward.
 
 This is a check on shape more than on meaning. A tightened refinement draws only
 a warning, because the build cannot see which stored values will fail it. The

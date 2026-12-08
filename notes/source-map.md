@@ -455,7 +455,9 @@ for the author, not build inputs — this repository compiles without them.
   - Step 5: the deploy has refused a callee ahead of its live callers since
     v0.346.8 (`bynk/src/deploy/plan/skew.rs`), so the one-directional finding
     below is historical. The chapter's callee message follows the format in
-    the contract-skew guide; it was not re-run against a ledger. Hashes were
+    the contract-skew guide; it was not re-run against a ledger, so it omits
+    the compatibility reasons a ledger holding contract structure would add,
+    and the prose describes that judgement rather than printing it. Hashes were
     re-read from fresh builds: payments provides `888e75757af17f9e` at step 2
     and `808bfde7a21640c2` at step 3.
 - Step 5 (contract skew) needs no new project; it compares the

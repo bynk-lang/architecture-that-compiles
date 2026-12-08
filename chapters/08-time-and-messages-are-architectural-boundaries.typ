@@ -133,8 +133,9 @@ A schedule has neither a request caller nor a message to acknowledge:
 
 The expression `0 8 * * *` declares one daily run at 08:00 UTC. Its `at`
 parameter is an `Instant`: the time the run was scheduled to fire, supplied by
-the platform. It is not a call to a clock made after the handler starts. If a run begins late, the
-scheduled instant still identifies the time bucket it was meant to process.
+the platform. It is not a call to a clock made after the handler starts. If a
+run begins late, the scheduled instant still identifies the time bucket it was
+meant to process.
 
 That distinction matters for daily summaries, reconciliation windows, and
 idempotency keys. “Process the 08:00 run” is a stable instruction. “Process

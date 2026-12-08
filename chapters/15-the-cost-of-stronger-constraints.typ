@@ -136,7 +136,8 @@ Bynk makes that fact difficult to miss. It does not supply distributed
 transactions, automatic compensation, exactly-once effects, or a proof that an
 eventually consistent workflow will eventually become consistent. The
 compensation Chapter 14 added was written by hand, and it is attempted rather
-than guaranteed: if the release faults, the order is left reserved, holding its stock.
+than guaranteed: if the release faults, the order is left reserved, holding its
+stock.
 
 The agent model can therefore make a shared-database design more laborious.
 Data that once changed in one SQL transaction may need commands, results,
