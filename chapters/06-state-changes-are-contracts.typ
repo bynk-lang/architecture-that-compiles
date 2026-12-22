@@ -291,11 +291,12 @@ tested when a handler tries to commit, wherever that commit happens to run. The
 compiler may warn where it can see a handler leave a state that a transition
 protects, as the previous section showed, but a warning is not a refusal. A
 violation is not a compile error a reviewer meets in a diff; it is a runtime
-fault in production, on a channel a caller cannot currently pattern-match. That
-is close to the situation Chapter 3 objected to. There, a domain failure hidden
-in a thrown exception was a promise the contract did not make. Here, an
-invariant breach surfaces as an internal fault that the type system did not
-force any caller to anticipate.
+fault in production. A caller that asks for the call's outcome as a value can
+match on `Faulted`, but that says only that the handler faulted, not which rule
+it broke, and nothing makes the caller ask. That is close to the situation
+Chapter 3 objected to. There, a domain failure hidden in a thrown exception was
+a promise the contract did not make. Here, an invariant breach surfaces as an
+internal fault that the type system did not force any caller to anticipate.
 
 The discomfort is real, and smoothing it over would be dishonest. So why does
 the book still count this as progress?
@@ -408,9 +409,9 @@ second reducer that forgets the rule.
 Bynk provides a common source-level place for the rules that remain: the agent
 that owns the state. Exhaustive matches, snapshot invariants, step invariants,
 and the atomic commit boundary share one model. The cost is runtime checking,
-restricted predicates, and a fault channel that callers cannot currently
-pattern-match. An invariant breach is observable as an internal failure, not a
-typed domain result.
+restricted predicates, and a fault that never tells its caller which rule was
+broken. An invariant breach is observable as an internal failure, not a typed
+domain result.
 
 The choice of mechanism is still the author's. Use a type when one value can carry the truth. Use a `Result` when a caller is expected
 to encounter and handle a refusal. Use an invariant when every committed
